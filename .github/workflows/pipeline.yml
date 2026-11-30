@@ -1,7 +1,7 @@
 # The daily pipeline: collect -> classify -> score -> publish, then one combined report.
 #
-# Runs every day at 05:17 SAST (03:17 UTC — off the hour, because scheduled runs near
-# the top of the hour are often delayed). GitHub may delay or even drop a scheduled run
+# Runs every day at 05:17 SAST (off the hour, because scheduled runs near the top of
+# the hour are often delayed). GitHub may delay or even drop a scheduled run
 # when it is busy, so two backup times follow (07:47 and 10:17 SAST): each first checks
 # the runs tab and stops at once, spending nothing, if today's full run is already done.
 # Run it by hand from the Actions tab too; a manual run always goes ahead.
@@ -20,10 +20,15 @@
 name: Pipeline
 
 on:
+  # Times are South African time, set explicitly: without a timezone, GitHub ran these
+  # about eight hours late (consistent with reading them as US Pacific time).
   schedule:
-    - cron: "17 3 * * *"   # 05:17 SAST, the main run
-    - cron: "47 5 * * *"   # 07:47 SAST, backup
-    - cron: "17 8 * * *"   # 10:17 SAST, backup
+    - cron: "17 5 * * *"   # 05:17 SAST, the main run
+      timezone: "Africa/Johannesburg"
+    - cron: "47 7 * * *"   # 07:47 SAST, backup
+      timezone: "Africa/Johannesburg"
+    - cron: "17 10 * * *"  # 10:17 SAST, backup
+      timezone: "Africa/Johannesburg"
   workflow_dispatch:
     inputs:
       source:

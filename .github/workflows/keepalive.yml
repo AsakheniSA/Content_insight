@@ -15,8 +15,9 @@ name: Keep-alive
 
 on:
   schedule:
-    # Mondays 06:41 SAST (04:41 UTC), away from the pipeline's 05:17 run.
-    - cron: "41 4 * * 1"
+    # Mondays 06:41 SAST, away from the pipeline's 05:17 run.
+    - cron: "41 6 * * 1"
+      timezone: "Africa/Johannesburg"
   workflow_dispatch:
     inputs:
       dry_run:

@@ -314,7 +314,9 @@ GitHub can delay or even drop a scheduled run when it is busy. In the first days
 dropped one, fired another four hours late, and on 28 November fired none at all — so
 the pipeline has **two kinds of trigger**:
 
-1. **GitHub's own schedule:** 05:17 SAST, with backups at 07:47 and 10:17.
+1. **GitHub's own schedule:** 05:17 SAST, with backups at 07:47 and 10:17. The times are
+   pinned to `Africa/Johannesburg` in the workflow: without that, GitHub ran them about
+   eight hours late.
 2. **A daily trigger from Vercel**, independent of GitHub's scheduler: the web app's
    `/api/cron/run-pipeline` is called once a day around 06:30 SAST — see
    [the daily trigger](#the-daily-trigger-from-vercel).
