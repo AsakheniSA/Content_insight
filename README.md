@@ -441,6 +441,27 @@ endpoint is open like the pages. `date` defaults to today (SAST). The reply is J
 `total_score`, `served_at`, `status`, `rejection_reason`, `post_ref`). `reviewed_by` is
 left out. With a token set, a wrong or missing one gets 401.
 
+### The Flyer Studio (`/studio`)
+
+Turns an insight into a flyer, in steps. **Built so far: step 1.**
+
+1. **Flyer text.** On the Today, Insights or Reddit page, click **Make flyer** on an
+   insight. Claude Opus 5.5 writes the text that goes *on* the flyer — headline,
+   subheading, three or four key points, a tip, a call to action, small print and two
+   other headline options. Irene edits any of it and approves it. The text is held to
+   rules so flyers stay accurate when shared: no numbers, no specific laws, airline rules
+   or medical claims (the small print points people to the right authority instead), no
+   invented web addresses or handles, no emoji or exclamation marks. The server looks the
+   insight up by id, so it only ever writes about real insights.
+2. *(next)* Upload the photo she has chosen; the Studio designs the flyer around it.
+3. *(next)* Revisions in plain words, PNG/PDF download and saved history.
+
+The Studio has **its own password** (`STUDIO_PASSWORD`), separate from the dashboard's,
+because every flyer spends Claude credit; without it, or without `ANTHROPIC_API_KEY`, the
+Studio is switched off. Drafts are kept in the browser until approved. Studio spend is
+**not** yet counted in the pipeline's monthly budget (that reads the `runs` tab); check
+it in the Claude Console.
+
 ### Deploying on Vercel
 
 1. In Vercel, import (or reconnect) this repository and set **Root Directory** to `web`.
@@ -453,6 +474,8 @@ left out. With a token set, a wrong or missing one gets 401.
    | `SHEET_ID` | Required. The spreadsheet ID |
    | `VIEW_PASSWORD` | Optional. Leave unset for open pages; set it to require a shared password |
    | `FEED_API_TOKEN` | Optional. Leave unset for an open `/api/feed`; set it (e.g. `openssl rand -hex 32`) to require it |
+   | `ANTHROPIC_API_KEY` | For the Flyer Studio. The Claude API key |
+   | `STUDIO_PASSWORD` | For the Flyer Studio. A team password, separate from `VIEW_PASSWORD` |
 
 3. Deploy, and share the URL inside the organisation.
 

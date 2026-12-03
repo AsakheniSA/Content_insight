@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { formatSast, hoursSince, STALE_RUN_HOURS } from "@/lib/dates.ts";
 import { hostOf, label, newestFirst, type Run } from "@/lib/model.ts";
 
@@ -65,5 +66,15 @@ export function LastRun({ runs }: { runs: Run[] }) {
         </>
       )}
     </div>
+  );
+}
+
+/** Opens the Flyer Studio on this insight. */
+export function MakeFlyer({ insightId }: { insightId: string }) {
+  if (!insightId) return null;
+  return (
+    <Link href={`/studio?insight=${encodeURIComponent(insightId)}`} className="make-flyer">
+      Make flyer
+    </Link>
   );
 }

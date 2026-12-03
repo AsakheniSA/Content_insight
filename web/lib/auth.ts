@@ -47,3 +47,19 @@ export function safeNext(value: string | null | undefined): string {
   if (!value || !value.startsWith("/") || value.startsWith("//") || value.startsWith("/\\")) return "/";
   return value;
 }
+
+// --- the Flyer Studio ----------------------------------------------------------------
+// A separate password from VIEW_PASSWORD: the Studio spends Claude credit, so it is
+// locked even when the rest of the dashboard is open, and off when unset.
+
+export const STUDIO_COOKIE = "tula_studio";
+const STUDIO_LABEL = "tula-insights-studio-v1";
+
+export function studioSessionValue(password: string): string {
+  return createHmac("sha256", password).update(STUDIO_LABEL).digest("hex");
+}
+
+export function hasValidStudioSession(cookie: string | undefined, password: string | undefined): boolean {
+  if (!password || !cookie) return false;
+  return safeEqual(cookie, studioSessionValue(password));
+}

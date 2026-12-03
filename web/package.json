@@ -11,6 +11,7 @@
     "smoke": "node --experimental-strip-types scripts/smoke.ts"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "1.10.0",
     "google-auth-library": "11.3.4",
     "next": "16.4.6",
     "react": "19.3.1",

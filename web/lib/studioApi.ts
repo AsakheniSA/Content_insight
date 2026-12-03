@@ -1,0 +1,92 @@
+/**
+ * POST /api/studio/content — writes flyer text for one insight.
+ *
+ * The insight is looked up on the server by id, never taken from the request, so the
+ * Studio can only write about real insights. Needs the Studio session cookie, and is
+ * off unless STUDIO_PASSWORD is set: every call spends Claude credit.
+ */
+
+import { hasValidStudioSession, STUDIO_COOKIE } from "./auth.ts";
+import type { FlyerContent, FlyerInsight } from "./flyer.ts";
+import { toInsight } from "./model.ts";
+import type { TabResult } from "./sheets.ts";
+
+export interface StudioDeps {
+  studioPassword: string | undefined;
+  readTab: (tab: string) => Promise<TabResult>;
+  generate: (insight: FlyerInsight) => Promise<FlyerContent>;
+}
+
+function json(status: number, body: unknown): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" },
+  });
+}
+
+export function cookieValue(request: Request, name: string): string | undefined {
+  const header = request.headers.get("cookie") ?? "";
+  for (const part of header.split(";")) {
+    const [key, ...rest] = part.trim().split("=");
+    if (key === name) return decodeURIComponent(rest.join("="));
+  }
+  return undefined;
+}
+
+export async function insightForFlyer(id: string, readTab: StudioDeps["readTab"]): Promise<FlyerInsight | null> {
+  const insights = (await readTab("insights")).rows.map(toInsight);
+  const found = insights.find((i) => i.insight_id === id && i.canonical_question);
+  if (!found) return null;
+  let painPoints: string[] = [];
+  try {
+    painPoints = (await readTab("items")).rows
+      .filter((r) => (r.insight_id ?? "").trim() === id && (r.pain_point ?? "").trim())
+      .map((r) => r.pain_point.trim())
+      .filter((p, i, all) => all.indexOf(p) === i)
+      .slice(0, 5);
+  } catch {
+    painPoints = [];
+  }
+  return {
+    insight_id: found.insight_id,
+    question: found.canonical_question,
+    category: found.category,
+    tags: found.tags,
+    item_count: found.item_count,
+    sources: found.sources,
+    pain_points: painPoints,
+  };
+}
+
+export async function handleFlyerContent(request: Request, deps: StudioDeps): Promise<Response> {
+  if (!deps.studioPassword) {
+    return json(503, { error: "The Flyer Studio is switched off: STUDIO_PASSWORD is not set." });
+  }
+  if (!hasValidStudioSession(cookieValue(request, STUDIO_COOKIE), deps.studioPassword)) {
+    return json(401, { error: "Sign in to the Flyer Studio first." });
+  }
+  let body: { insightId?: unknown };
+  try {
+    body = await request.json();
+  } catch {
+    return json(400, { error: "Send JSON with an insightId." });
+  }
+  const id = typeof body.insightId === "string" ? body.insightId.trim() : "";
+  if (!id || id.length > 100) return json(400, { error: "Send JSON with an insightId." });
+
+  let insight: FlyerInsight | null;
+  try {
+    insight = await insightForFlyer(id, deps.readTab);
+  } catch {
+    return json(502, { error: "The insights could not be read from the spreadsheet." });
+  }
+  if (!insight) return json(404, { error: "No insight with that id." });
+
+  try {
+    const content = await deps.generate(insight);
+    return json(200, { insightId: id, content });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "The flyer text could not be written.";
+    return json(502, { error: message });
+  }
+}

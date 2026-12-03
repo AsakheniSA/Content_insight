@@ -1,4 +1,4 @@
-import { Category, Chip, Freshness, Problem } from "@/components/bits.tsx";
+import { Category, Chip, Freshness, MakeFlyer, Problem } from "@/components/bits.tsx";
 import { loadInsights } from "@/lib/data.ts";
 import { redditEvidence } from "@/lib/model.ts";
 
@@ -69,6 +69,7 @@ export default async function RedditPage() {
                   <td className="question-cell">
                     <div>{i.canonical_question}</div>
                     <div className="meta">{i.tags.map((t) => <Chip key={t}>{t}</Chip>)}</div>
+                    <div className="row-actions"><MakeFlyer insightId={i.insight_id} /></div>
                   </td>
                   <td><Category id={i.category} /></td>
                   <td className="num">{i.total_score === null ? "—" : i.total_score.toFixed(2)}</td>

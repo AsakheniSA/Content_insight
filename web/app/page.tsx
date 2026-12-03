@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Category, Chip, Evidence, Freshness, LastRun, Problem, Status } from "@/components/bits.tsx";
+import { Category, Chip, Evidence, Freshness, LastRun, MakeFlyer, Problem, Status } from "@/components/bits.tsx";
 import { loadFeed, loadRuns } from "@/lib/data.ts";
 import { isIsoDate, todaySast } from "@/lib/dates.ts";
 import { redditEvidence } from "@/lib/model.ts";
@@ -73,6 +73,7 @@ export default async function TodayPage({
               )}
               {e.post_ref && <p className="muted small">Post: {e.post_ref}</p>}
               <Evidence urls={e.evidence_urls} />
+              <div className="row-actions"><MakeFlyer insightId={e.insight_id} /></div>
             </div>
           </li>
         ))}
