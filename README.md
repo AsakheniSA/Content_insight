@@ -443,7 +443,7 @@ left out. With a token set, a wrong or missing one gets 401.
 
 ### The Flyer Studio (`/studio`)
 
-Turns an insight into a flyer, in steps. **Built so far: step 1.**
+Turns an insight into a flyer, in steps. **Built so far: steps 1 and 2.**
 
 1. **Flyer text.** On the Today, Insights or Reddit page, click **Make flyer** on an
    insight. Claude Opus 5.5 writes the text that goes *on* the flyer — headline,
@@ -453,7 +453,25 @@ Turns an insight into a flyer, in steps. **Built so far: step 1.**
    or medical claims (the small print points people to the right authority instead), no
    invented web addresses or handles, no emoji or exclamation marks. The server looks the
    insight up by id, so it only ever writes about real insights.
-2. *(next)* Upload the photo she has chosen; the Studio designs the flyer around it.
+2. **Photo and design.** Irene uploads a photo she has the rights to (the browser shrinks
+   it to at most 1600 px before sending) and picks a size: Instagram portrait 1080 × 1350
+   (default), square 1080 × 1080 or story 1080 × 1920. Claude Opus 5.5 looks at the photo
+   and designs three directions at once (**Full photo**, **Split**, **Framed**), each as
+   one self-contained HTML page in Tula's colours and Poppins. Every design is checked in
+   code: the approved text must appear word for word, the photo must be used and the size
+   must be exact, or Claude is asked once more. When she picks one, the server renders it
+   with headless Chrome and Claude looks at the result, fixing contrast, overflow or
+   crowding; a fix is kept only if it still passes the checks. If Chrome cannot run on the
+   host, she gets the design unchecked, with a note.
+
+   Safety: Claude never receives or returns the photo inside the HTML (it writes the
+   placeholder `{{PHOTO}}`); scripts, event handlers, links, outside images and stylesheets
+   other than Google Fonts are stripped; previews run in a sandboxed iframe under a strict
+   content security policy. Locally, set `CHROMIUM_PATH` to a Chrome binary for the review
+   step; on Vercel it uses `@sparticuz/chromium`.
+
+   Cost (estimate, check it in the Claude Console): roughly US$0.50–0.70 per flyer for three
+   designs plus one review, most of it Opus output tokens.
 3. *(next)* Revisions in plain words, PNG/PDF download and saved history.
 
 The Studio has **its own password** (`STUDIO_PASSWORD`), separate from the dashboard's,

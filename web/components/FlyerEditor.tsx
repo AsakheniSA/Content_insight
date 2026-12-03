@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { checkFlyerContent, type FlyerContent, LIMITS } from "@/lib/flyer.ts";
+import { FlyerDesigner } from "./FlyerDesigner.tsx";
 
 type Stage = "empty" | "loading" | "editing" | "approved";
 
@@ -105,6 +106,7 @@ export function FlyerEditor({ insightId }: { insightId: string }) {
 
   if (stage === "approved") {
     return (
+      <>
       <div className="card studio-step">
         <h2>1. Flyer text <span className="chip chip-good">Approved</span></h2>
         <div className="approved">
@@ -118,11 +120,9 @@ export function FlyerEditor({ insightId }: { insightId: string }) {
         <div className="studio-actions">
           <button type="button" className="secondary" onClick={() => setStage("editing")}>Edit again</button>
         </div>
-        <div className="next-step">
-          <h2>2. Your photo and the design</h2>
-          <p className="muted">Coming next: upload the photo you have chosen and the Studio designs the flyer around it.</p>
-        </div>
       </div>
+      <FlyerDesigner content={content} />
+      </>
     );
   }
 
