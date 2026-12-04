@@ -204,3 +204,4 @@ button:disabled { opacity: 0.55; cursor: not-allowed; }
 .button-link { display: inline-block; margin-top: 8px; background: var(--violet); color: #fff; padding: 6px 14px; border-radius: 8px; text-decoration: none; font-weight: 600; font-size: 14px; }
 .button-link:hover { opacity: 0.9; }
 @media (max-width: 560px) { .history-item { flex-direction: column; } }
+.next-flyer { margin-top: 18px; padding-top: 14px; border-top: 1px dashed var(--line); }

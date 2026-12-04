@@ -268,7 +268,7 @@ export function FlyerDesigner({
     try {
       const data = await post("/api/studio/review", { ...base(), html });
       addCost(data);
-      setVersions([{ html: data.html, label: data.changed ? "Checked and improved" : "Chosen design" }]);
+      setVersions([{ html: data.html, label: "Chosen design" }]);
       setCheck({ reviewed: !!data.reviewed, changed: data.changed, problems: data.problems, note: data.note });
     } catch (err) {
       setVersions([{ html, label: "Chosen design" }]);
@@ -288,7 +288,7 @@ export function FlyerDesigner({
       const data = await post("/api/studio/review", { ...base(), html: finalHtml });
       addCost(data);
       if (data.reviewed && data.changed) {
-        const next = [...versions.slice(0, current + 1), { html: data.html, label: "Checked and improved" }];
+        const next = [...versions.slice(0, current + 1), { html: data.html, label: "After Claude's check" }];
         setVersions(next);
         setCurrent(next.length - 1);
       }
@@ -333,6 +333,19 @@ export function FlyerDesigner({
       setCaptionNote({ ok: false, text: err instanceof Error ? err.message : "The caption could not be written." });
     } finally {
       setCaptioning(false);
+    }
+  }
+
+  async function saveCaption() {
+    if (!photo || !finalHtml || !caption) return;
+    setCaptionNote(null);
+    try {
+      const data = await post("/api/studio/download", { ...base(), html: finalHtml, direction: chosen ?? "", caption, format: "none" });
+      setCaptionNote(data.saved
+        ? { ok: true, text: "Saved to the history with the flyer." }
+        : { ok: false, text: "It could not be saved to the history this time. Copy it so it is not lost." });
+    } catch (err) {
+      setCaptionNote({ ok: false, text: err instanceof Error ? err.message : "It could not be saved." });
     }
   }
 
@@ -469,15 +482,6 @@ export function FlyerDesigner({
         <div className="card studio-step">
           <h2>3. Finish your flyer</h2>
           {checking && <p className="muted">Claude is checking this version…</p>}
-          {!checking && check && (check.reviewed ? (
-            <div className="review-note">
-              {check.changed
-                ? <p><strong>Checked and improved.</strong> Claude fixed: {(check.problems ?? []).join("; ") || "small details"}.</p>
-                : <p><strong>Checked.</strong> Claude found nothing that needed fixing.</p>}
-            </div>
-          ) : (
-            <p className="muted small">Not checked automatically this time{check.note ? ` (${check.note})` : ""}. Look it over before using it.</p>
-          ))}
 
           <div className="finish">
             <div>
@@ -521,24 +525,6 @@ export function FlyerDesigner({
                 </p>
               )}
 
-              <h3>Caption</h3>
-              {caption ? (
-                <div className="field">
-                  <label htmlFor="flyer-caption" className="muted small">The caption for the post (edit it freely)</label>
-                  <textarea id="flyer-caption" rows={9} maxLength={2200} value={caption} onChange={(e) => setCaption(e.target.value)} disabled={captioning} />
-                  <span className="muted small">{caption.length}/2200. Saved with the flyer when you download it.</span>
-                </div>
-              ) : (
-                <p className="muted small">Claude writes a caption to go under the post, from the approved text: a hook, a little context, a question for comments and hashtags. Same accuracy rules as the flyer.</p>
-              )}
-              <div className="studio-actions">
-                <button type="button" className={caption ? "secondary" : undefined} onClick={writeCaption} disabled={busy}>
-                  {captioning ? "Writing the caption…" : caption ? "Write another caption" : "Write a caption"}
-                </button>
-                {caption && <button type="button" onClick={copyCaption} disabled={captioning}>Copy caption</button>}
-              </div>
-              {captionNote && <p className={captionNote.ok ? "good-text small" : "error-text small"} role="status">{captionNote.text}</p>}
-
               <h3>Download</h3>
               <div className="studio-actions">
                 <button type="button" onClick={() => download("png")} disabled={busy || !photo}>{downloading === "png" ? "Preparing PNG…" : "Download PNG"}</button>
@@ -550,10 +536,33 @@ export function FlyerDesigner({
                 Every download also saves the flyer to the <a href="/studio/history">history</a>.
                 {totalCost > 0 && <> Claude cost for this flyer so far: about {usd(totalCost)} (estimate).</>}
               </p>
-              <div className="studio-actions">
-                <button type="button" className="secondary" onClick={onNewFlyer} disabled={busy}>Start another flyer for this insight</button>
-              </div>
             </div>
+          </div>
+        </div>
+      )}
+
+      {showFinish && (
+        <div className="card studio-step">
+          <h2>4. Caption for the post</h2>
+          {caption ? (
+            <div className="field">
+              <label htmlFor="flyer-caption" className="muted small">The caption to paste under the post (edit it freely)</label>
+              <textarea id="flyer-caption" rows={10} maxLength={2200} value={caption} onChange={(e) => setCaption(e.target.value)} disabled={captioning} />
+              <span className="muted small">{caption.length}/2200</span>
+            </div>
+          ) : (
+            <p className="muted small">Claude writes a caption to go under the post, from the approved text: a hook, a little context, a question for comments and hashtags. Same accuracy rules as the flyer.</p>
+          )}
+          <div className="studio-actions">
+            <button type="button" className={caption ? "secondary" : undefined} onClick={writeCaption} disabled={busy}>
+              {captioning ? "Writing the caption…" : caption ? "Write another caption" : "Write a caption"}
+            </button>
+            {caption && <button type="button" onClick={copyCaption} disabled={captioning}>Copy caption</button>}
+            {caption && <button type="button" className="secondary" onClick={saveCaption} disabled={busy || !photo}>Save caption to the history</button>}
+          </div>
+          {captionNote && <p className={captionNote.ok ? "good-text small" : "error-text small"} role="status">{captionNote.text}</p>}
+          <div className="studio-actions next-flyer">
+            <button type="button" className="secondary" onClick={onNewFlyer} disabled={busy}>Start another flyer for this insight</button>
           </div>
         </div>
       )}
