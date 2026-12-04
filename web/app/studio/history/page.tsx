@@ -77,6 +77,9 @@ export default async function HistoryPage() {
               <div className="history-body">
                 <h3>{f.headline || "Untitled flyer"}</h3>
                 {f.question && <p className="muted small">From: {f.question}</p>}
+                {f.caption && (
+                  <p className="small">Caption: {f.caption.length > 160 ? `${f.caption.slice(0, 160).trim()}…` : f.caption}</p>
+                )}
                 <p className="small">
                   {SIZES[size].label}
                   {f.direction in DIRECTIONS ? ` · ${DIRECTIONS[f.direction as keyof typeof DIRECTIONS].label}` : ""}

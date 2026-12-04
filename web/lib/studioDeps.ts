@@ -1,10 +1,11 @@
 /** The real dependencies of the Studio routes, in one place. Server-side only. */
 
+import { generateCaption } from "./caption.ts";
 import { generateFlyerContent } from "./flyerGenerate.ts";
 import { designFlyer, reviewFlyer, reviseFlyer } from "./flyerDesignGenerate.ts";
 import { renderFlyer } from "./flyerRender.ts";
 import { readTab } from "./sheets.ts";
-import type { StudioDeps } from "./studioApi.ts";
+import type { CaptionDeps, StudioDeps } from "./studioApi.ts";
 import { insightForFlyer } from "./studioApi.ts";
 import { monthSpend } from "./studioBudget.ts";
 import type { DesignDeps } from "./studioDesignApi.ts";
@@ -15,6 +16,16 @@ export function contentDeps(): StudioDeps {
     studioPassword: process.env.STUDIO_PASSWORD,
     readTab,
     generate: (insight, meter) => generateFlyerContent(insight, undefined, meter),
+    log: logStudio,
+    spend: () => monthSpend(readTab),
+  };
+}
+
+export function captionDeps(): CaptionDeps {
+  return {
+    studioPassword: process.env.STUDIO_PASSWORD,
+    readTab,
+    caption: (args, meter) => generateCaption(args, undefined, meter),
     log: logStudio,
     spend: () => monthSpend(readTab),
   };

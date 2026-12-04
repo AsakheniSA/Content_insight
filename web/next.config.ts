@@ -4,6 +4,12 @@ const config: NextConfig = {
   poweredByHeader: false,
   // Headless Chrome for rendering flyers runs as plain Node packages, not bundled.
   serverExternalPackages: ["@sparticuz/chromium", "puppeteer-core"],
+  // Chrome itself ships as compressed files in @sparticuz/chromium/bin, which the build's
+  // file tracing cannot see (they are not JavaScript), so name them for the routes that render.
+  outputFileTracingIncludes: {
+    "/api/studio/download": ["./node_modules/@sparticuz/chromium/bin/**"],
+    "/api/studio/review": ["./node_modules/@sparticuz/chromium/bin/**"],
+  },
   async headers() {
     return [
       {

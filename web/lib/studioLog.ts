@@ -33,7 +33,7 @@ export const FLYER_COLUMNS = [
   "note",
 ] as const;
 
-export type StudioAction = "text" | "design" | "review" | "revise" | "saved";
+export type StudioAction = "text" | "design" | "review" | "revise" | "caption" | "saved";
 
 export interface StudioEvent {
   flyer_id: string;
@@ -47,6 +47,8 @@ export interface StudioEvent {
   tokens_out?: number;
   cost_usd?: number;
   content?: FlyerContent;
+  /** The post caption, saved with the flyer (inside content_json). */
+  caption?: string;
   design_html?: string;
   note?: string;
 }
@@ -93,7 +95,7 @@ export function eventRow(event: StudioEvent, now: Date = new Date()): (string | 
     tokens_out: event.tokens_out,
     cost_usd: event.cost_usd === undefined ? undefined : Math.round(event.cost_usd * 10_000) / 10_000,
     headline: event.content?.headline,
-    content_json: event.content ? JSON.stringify(event.content) : "",
+    content_json: event.content ? JSON.stringify(event.caption ? { ...event.content, caption: event.caption } : event.content) : "",
     design_html: encodeDesign(event.design_html),
     note: event.note?.slice(0, 500),
   };

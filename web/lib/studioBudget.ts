@@ -63,6 +63,7 @@ export interface SavedFlyer {
   direction: string;
   headline: string;
   content: FlyerContent | null;
+  caption: string;
   html: string;
   cost_usd: number;
   revisions: number;
@@ -74,6 +75,15 @@ function parseContent(cell: string | undefined): FlyerContent | null {
     return value && typeof value.headline === "string" && Array.isArray(value.points) ? (value as FlyerContent) : null;
   } catch {
     return null;
+  }
+}
+
+function captionOf(cell: string | undefined): string {
+  try {
+    const value = JSON.parse(cell ?? "");
+    return typeof value?.caption === "string" ? value.caption : "";
+  } catch {
+    return "";
   }
 }
 
@@ -103,6 +113,7 @@ export function savedFlyers(rows: Row[]): SavedFlyer[] {
         direction: (row.direction ?? "").trim(),
         headline: (row.headline ?? "").trim(),
         content: parseContent(row.content_json),
+        caption: captionOf(row.content_json),
         html: decodeDesign(row.design_html),
         cost_usd: cost.get(id) ?? 0,
         revisions: revisions.get(id) ?? 0,

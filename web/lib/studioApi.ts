@@ -8,7 +8,8 @@
 
 import { hasValidStudioSession, STUDIO_COOKIE } from "./auth.ts";
 import { type Meter, newMeter } from "./claude.ts";
-import type { FlyerContent, FlyerInsight } from "./flyer.ts";
+import type { Caption } from "./caption.ts";
+import { checkFlyerContent, type FlyerContent, type FlyerInsight } from "./flyer.ts";
 import { toInsight } from "./model.ts";
 import type { TabResult } from "./sheets.ts";
 import { budgetMessage, type MonthSpend } from "./studioBudget.ts";
@@ -118,6 +119,71 @@ export async function handleFlyerContent(request: Request, deps: StudioDeps): Pr
     return json(200, { insightId: id, content, cost_usd: meter.usd });
   } catch (error) {
     const message = error instanceof Error ? error.message : "The flyer text could not be written.";
+    if (meter.calls) await deps.log(event(`failed: ${message}`));
+    return json(502, { error: message });
+  }
+}
+
+export interface CaptionDeps {
+  studioPassword: string | undefined;
+  readTab: (tab: string) => Promise<TabResult>;
+  caption: (args: { content: FlyerContent; question: string }, meter: Meter) => Promise<Caption>;
+  log: (event: StudioEvent) => Promise<boolean>;
+  spend: () => Promise<MonthSpend>;
+}
+
+/** POST /api/studio/caption — a post caption for the approved flyer text. */
+export async function handleCaption(request: Request, deps: CaptionDeps): Promise<Response> {
+  if (!deps.studioPassword) {
+    return json(503, { error: "The Flyer Studio is switched off: STUDIO_PASSWORD is not set." });
+  }
+  if (!hasValidStudioSession(cookieValue(request, STUDIO_COOKIE), deps.studioPassword)) {
+    return json(401, { error: "Sign in to the Flyer Studio first." });
+  }
+  let body: { content?: unknown; flyerId?: unknown; insightId?: unknown };
+  try {
+    body = await request.json();
+  } catch {
+    return json(400, { error: "Send JSON." });
+  }
+  const checked = checkFlyerContent(body.content);
+  if (!checked.ok) return json(400, { error: `The flyer text is not approved yet: ${checked.problems[0]}` });
+  const flyerId = typeof body.flyerId === "string" ? body.flyerId : "";
+  if (!FLYER_ID.test(flyerId)) return json(400, { error: "Missing flyer id. Reload the page and try again." });
+  const insightId = typeof body.insightId === "string" ? body.insightId.trim().slice(0, 100) : "";
+
+  let blocked: string | null = null;
+  try {
+    blocked = budgetMessage(await deps.spend());
+  } catch {
+    blocked = null;
+  }
+  if (blocked) return json(429, { error: blocked });
+
+  let question = "";
+  try {
+    question = insightId ? (await insightForFlyer(insightId, deps.readTab))?.question ?? "" : "";
+  } catch {
+    question = "";
+  }
+  const meter = newMeter();
+  const event = (note?: string): StudioEvent => ({
+    flyer_id: flyerId,
+    action: "caption",
+    insight_id: insightId,
+    question,
+    model: meter.model,
+    tokens_in: meter.tokensIn,
+    tokens_out: meter.tokensOut,
+    cost_usd: meter.usd,
+    note,
+  });
+  try {
+    const caption = await deps.caption({ content: checked.content, question }, meter);
+    await deps.log(event());
+    return json(200, { ...caption, cost_usd: meter.usd });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "The caption could not be written.";
     if (meter.calls) await deps.log(event(`failed: ${message}`));
     return json(502, { error: message });
   }

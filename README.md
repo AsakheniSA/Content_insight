@@ -478,10 +478,18 @@ Turns an insight into a flyer, in three steps.
    "move the text away from the cat's face"), with undo and redo between versions. The
    approved words never change: a request that needs new words is declined with a pointer
    to step 1. After changes, **Check this version** runs Claude's rendered check again.
+   **Write a caption** drafts the post caption to go under the flyer (a hook, a little
+   context, a question for comments, a line about Tula, and three to six hashtags), from
+   the approved text and the insight, under the same accuracy rules as the flyer (no
+   numbers, invented links or rule-based claims; at most three emoji and one exclamation
+   mark). Irene edits it freely and copies it; it is saved with the flyer.
    **Download PNG** (a high-quality JPEG instead if the PNG would be over 4 MB) or
    **PDF** (one page at the flyer's exact size) are rendered by headless Chrome on the
    server; **Download HTML** is built in the browser and works even where Chrome cannot
    run (open it in a browser, or print it to PDF).
+   On Vercel, Chrome comes from `@sparticuz/chromium`, whose compressed binaries are
+   added to the rendering routes with `outputFileTracingIncludes` in `web/next.config.ts`
+   (the build's file tracing cannot see them on its own).
 
 **Saved flyers and spend** (`/studio/history`). Every download saves the flyer (its text
 and design, not the photo) to the sheet's `flyers` tab, and every Claude call the Studio

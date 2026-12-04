@@ -48,12 +48,14 @@ interface SavedState {
   current: number;
   check: Check | null;
   spent: number;
+  caption?: string;
 }
 
 export interface ReopenedFlyer {
   html: string;
   size: SizeKey;
   direction: DirectionKey | null;
+  caption?: string;
 }
 
 const MAX_SIDE = 1600;
@@ -158,6 +160,9 @@ export function FlyerDesigner({
   const [downloading, setDownloading] = useState<"" | "png" | "pdf" | "html">("");
   const [downloadNote, setDownloadNote] = useState<{ ok: boolean; text: string } | null>(null);
   const [spent, setSpent] = useState(0);
+  const [caption, setCaption] = useState(reopened?.caption ?? "");
+  const [captioning, setCaptioning] = useState(false);
+  const [captionNote, setCaptionNote] = useState<{ ok: boolean; text: string } | null>(null);
   const [restored, setRestored] = useState(false);
 
   // Bring back this flyer's designs after a refresh (the photo has to be added again).
@@ -181,6 +186,7 @@ export function FlyerDesigner({
         setCurrent(Math.min(s.current ?? 0, Math.max(0, (s.versions ?? []).length - 1)));
         setCheck(s.check);
         setSpent(s.spent ?? 0);
+        setCaption(s.caption ?? "");
       }
     } catch {
       /* nothing saved */
@@ -198,16 +204,17 @@ export function FlyerDesigner({
       current: Math.min(current, 11),
       check,
       spent,
+      caption,
     };
     try {
       localStorage.setItem(storageKey(flyerId), JSON.stringify(state));
     } catch {
       /* storage full or blocked: the designs just won't survive a refresh */
     }
-  }, [restored, flyerId, size, designs, chosen, versions, current, check, spent]);
+  }, [restored, flyerId, size, designs, chosen, versions, current, check, spent, caption]);
 
   const designing = ORDER.some((d) => designs[d].status === "loading");
-  const busy = designing || checking || revising || downloading !== "";
+  const busy = designing || checking || revising || captioning || downloading !== "";
   const photoUrl = photo?.dataUrl ?? PHOTO_PLACEHOLDER;
   const finalHtml = versions[current]?.html ?? "";
   const photoBody = () => (photo ? { media_type: photo.media_type, data: photo.data } : null);
@@ -315,6 +322,29 @@ export function FlyerDesigner({
     }
   }
 
+  async function writeCaption() {
+    setCaptioning(true);
+    setCaptionNote(null);
+    try {
+      const data = await post("/api/studio/caption", { content, flyerId, insightId });
+      addCost(data);
+      setCaption(`${data.caption}\n\n${(data.hashtags ?? []).join(" ")}`.trim());
+    } catch (err) {
+      setCaptionNote({ ok: false, text: err instanceof Error ? err.message : "The caption could not be written." });
+    } finally {
+      setCaptioning(false);
+    }
+  }
+
+  async function copyCaption() {
+    try {
+      await navigator.clipboard.writeText(caption);
+      setCaptionNote({ ok: true, text: "Caption copied. Paste it under the post." });
+    } catch {
+      setCaptionNote({ ok: false, text: "This browser would not copy it: select the text and copy it by hand." });
+    }
+  }
+
   async function download(format: "png" | "pdf") {
     if (!photo || !finalHtml) return;
     setDownloading(format);
@@ -323,7 +353,7 @@ export function FlyerDesigner({
       const res = await fetch("/api/studio/download", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...base(), html: finalHtml, direction: chosen ?? "", format }),
+        body: JSON.stringify({ ...base(), html: finalHtml, direction: chosen ?? "", caption, format }),
       });
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
@@ -347,7 +377,7 @@ export function FlyerDesigner({
     saveFile(new Blob([designDocument(finalHtml, photo.dataUrl)], { type: "text/html" }), `tula-${slug(content.headline)}.html`);
     let saved = false;
     try {
-      saved = !!(await post("/api/studio/download", { ...base(), html: finalHtml, direction: chosen ?? "", format: "none" })).saved;
+      saved = !!(await post("/api/studio/download", { ...base(), html: finalHtml, direction: chosen ?? "", caption, format: "none" })).saved;
     } catch {
       saved = false;
     }
@@ -490,6 +520,24 @@ export function FlyerDesigner({
                   <span className="muted"> Claude looks at it as rendered and fixes anything cut off or hard to read.</span>
                 </p>
               )}
+
+              <h3>Caption</h3>
+              {caption ? (
+                <div className="field">
+                  <label htmlFor="flyer-caption" className="muted small">The caption for the post (edit it freely)</label>
+                  <textarea id="flyer-caption" rows={9} maxLength={2200} value={caption} onChange={(e) => setCaption(e.target.value)} disabled={captioning} />
+                  <span className="muted small">{caption.length}/2200. Saved with the flyer when you download it.</span>
+                </div>
+              ) : (
+                <p className="muted small">Claude writes a caption to go under the post, from the approved text: a hook, a little context, a question for comments and hashtags. Same accuracy rules as the flyer.</p>
+              )}
+              <div className="studio-actions">
+                <button type="button" className={caption ? "secondary" : undefined} onClick={writeCaption} disabled={busy}>
+                  {captioning ? "Writing the caption…" : caption ? "Write another caption" : "Write a caption"}
+                </button>
+                {caption && <button type="button" onClick={copyCaption} disabled={captioning}>Copy caption</button>}
+              </div>
+              {captionNote && <p className={captionNote.ok ? "good-text small" : "error-text small"} role="status">{captionNote.text}</p>}
 
               <h3>Download</h3>
               <div className="studio-actions">

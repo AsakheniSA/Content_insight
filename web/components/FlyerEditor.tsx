@@ -167,7 +167,7 @@ export function FlyerEditor({ insightId, reopen = null }: { insightId: string; r
         flyerId={flyerId}
         insightId={insightId}
         startCost={textCost}
-        reopened={reopen ? { html: reopen.html, size: reopen.size, direction: reopen.direction } : null}
+        reopened={reopen ? { html: reopen.html, size: reopen.size, direction: reopen.direction, caption: reopen.caption } : null}
         onNewFlyer={startAnother}
       />
       </>

@@ -269,3 +269,10 @@ test("downloads save the flyer first, then return the file", async () => {
   assert.equal(msg.saved, true, "still saved when rendering fails");
   assert.equal((await handleDownload(req(body({ html: flyerHtml(), format: "gif" })), deps())).status, 400);
 });
+
+test("a download saves the caption Irene edited, as plain text", async () => {
+  await handleDownload(req(body({ html: flyerHtml(), format: "none", caption: "My caption\u0007 here\n\n#CatTravel" })), deps());
+  assert.equal(logged[0].caption, "My caption here\n\n#CatTravel");
+  await handleDownload(req(body({ html: flyerHtml(), format: "none" })), deps());
+  assert.equal(logged[0].caption, undefined);
+});

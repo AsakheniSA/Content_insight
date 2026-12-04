@@ -68,6 +68,7 @@ export default async function StudioPage({
       reopen = {
         flyerId: saved.flyer_id,
         content: saved.content,
+        caption: saved.caption,
         html: saved.html,
         size: saved.size as SizeKey,
         direction: saved.direction in DIRECTIONS ? (saved.direction as DirectionKey) : null,

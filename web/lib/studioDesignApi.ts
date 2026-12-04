@@ -16,6 +16,7 @@ import { checkFlyerContent, type FlyerContent } from "./flyer.ts";
 import { DIRECTIONS, type DirectionKey, MAX_INSTRUCTION, sanitizeDesignHtml, SIZES, type SizeKey } from "./flyerDesign.ts";
 import type { Photo, Review, Revision } from "./flyerDesignGenerate.ts";
 import type { DownloadFormat, Rendered } from "./flyerRender.ts";
+import { CAPTION_MAX_SAVED } from "./caption.ts";
 import { budgetMessage, type MonthSpend } from "./studioBudget.ts";
 import type { StudioEvent } from "./studioLog.ts";
 import { cookieValue, FLYER_ID } from "./studioApi.ts";
@@ -198,6 +199,10 @@ export async function handleDownload(request: Request, deps: DesignDeps): Promis
   const format = String(req.body.format ?? "");
   if (!["png", "pdf", "none"].includes(format)) return json(400, { error: "Choose PNG or PDF." });
   const direction = String(req.body.direction ?? "");
+  // Irene may have edited the caption freely; keep it as plain text, within Instagram's limit.
+  const caption = typeof req.body.caption === "string"
+    ? req.body.caption.replace(/[\u0000-\u0008\u000B-\u001F\u007F]/g, "").trim().slice(0, CAPTION_MAX_SAVED)
+    : "";
 
   // Save first, so the flyer is in the history even if rendering fails.
   let question = "";
@@ -214,6 +219,7 @@ export async function handleDownload(request: Request, deps: DesignDeps): Promis
     size: req.size,
     direction: direction in DIRECTIONS ? direction : "",
     content: req.content,
+    caption: caption || undefined,
     design_html: html,
     note: format === "none" ? "saved" : `downloaded ${format}`,
   });
