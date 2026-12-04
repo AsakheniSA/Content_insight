@@ -1,8 +1,9 @@
 """Spend guardrails.
 
 The caps in `config/budget.yaml` are enforced here, against what previous runs actually
-recorded in the `runs` tab. There is no separate counter to drift out of step: the
-ledger is the run history.
+recorded in the `runs` tab, plus what the web app's Flyer Studio recorded in the
+`flyers` tab (Studio spend shares the monthly Claude cap). There is no separate counter
+to drift out of step: the ledger is the run history.
 
 Policy, from §6.5 of the brief: when a cap would be exceeded the paid stage or source is
 **skipped and flagged**, not failed. A run that quietly does less is better than a run
@@ -25,6 +26,7 @@ from .config import AppConfig
 from .models import RunStats
 from .utils.clock import today as local_today
 from .utils.logging import get_logger
+from .utils.serialise import read_datetime
 
 if TYPE_CHECKING:  # pragma: no cover
     from .store.sheets import SheetStore
@@ -47,7 +49,30 @@ class Spent:
     youtube_searches_today: int = 0
     youtube_searches_this_month: int = 0
     usd_this_month: float = 0.0
+    #: The part of `usd_this_month` spent by the Flyer Studio.
+    studio_usd_this_month: float = 0.0
     runs_read: int = 0
+
+
+def _studio_spend(store: SheetStore, day: date) -> float:
+    """Flyer Studio spend this month. A missing or unreadable `flyers` tab counts as none."""
+    try:
+        rows = store.read_rows("flyers")
+    except Exception as error:  # the tab appears with the Studio's first call
+        log.info("budget.flyers_unreadable", extra={"error_type": type(error).__name__})
+        return 0.0
+    total = 0.0
+    for row in rows:
+        logged = read_datetime(row.get("logged_at"))
+        if logged is None or (logged.year, logged.month) != (day.year, day.month):
+            continue
+        try:
+            cost = float(str(row.get("cost_usd") or "0").strip() or 0)
+        except ValueError:
+            continue
+        if cost > 0:
+            total += cost
+    return total
 
 
 @dataclass
@@ -120,6 +145,10 @@ class UsageLedger:
         if undated:
             log.warning("budget.undated_runs", extra={"rows": undated})
 
+        studio = _studio_spend(store, day)
+        spent.studio_usd_this_month = studio
+        spent.usd_this_month += studio
+
         ledger.spent = spent
         log.info(
             "budget.loaded",
@@ -128,6 +157,7 @@ class UsageLedger:
                 "searches_today": spent.searches_today,
                 "searches_this_month": spent.searches_this_month,
                 "usd_this_month": round(spent.usd_this_month, 4),
+                "studio_usd_this_month": round(spent.studio_usd_this_month, 4),
             },
         )
         return ledger

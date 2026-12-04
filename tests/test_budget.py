@@ -162,3 +162,32 @@ def test_times_are_read_back_as_utc(config, store):
     add_run(store, when=sast_evening, searches=5)
     ledger = UsageLedger.from_store(config, store, on=date(2026, 11, 24))
     assert ledger.spent.searches_today == 5, "01:00 SAST is 23:00 UTC the previous day"
+
+
+def add_flyer_cost(store, *, when: datetime, usd: float):
+    store.append_rows(
+        "flyers",
+        [{"logged_at": when.isoformat().replace("+00:00", "Z"), "flyer_id": "f-12345678", "action": "design", "cost_usd": usd}],
+    )
+
+
+def test_studio_spend_counts_against_the_monthly_cap(config, store):
+    noon = datetime(2026, 11, 25, 12, tzinfo=UTC)
+    add_run(store, when=noon, searches=0, usd=10.0)
+    add_flyer_cost(store, when=noon, usd=config.budget.monthly_caps.claude_usd - 10.0)
+    add_flyer_cost(store, when=datetime(2026, 10, 31, 12, tzinfo=UTC), usd=99.0)  # last month
+    ledger = UsageLedger.from_store(config, store, on=TODAY)
+    assert ledger.spent.studio_usd_this_month == pytest.approx(config.budget.monthly_caps.claude_usd - 10.0)
+    assert ledger.spent.usd_this_month == pytest.approx(config.budget.monthly_caps.claude_usd)
+    assert not ledger.allows_spend(0.01)
+
+
+def test_a_missing_flyers_tab_counts_as_no_studio_spend(config):
+    book = FakeSpreadsheet()
+    store = SheetStore(book, SETTINGS)
+    for spec in schema.TABS:
+        if spec.name != "flyers":
+            store.ensure_tab(spec)
+    ledger = UsageLedger.from_store(config, store, on=TODAY)
+    assert ledger.spent.studio_usd_this_month == 0.0
+    assert ledger.allows_spend(0.01)

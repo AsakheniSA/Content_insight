@@ -7,14 +7,22 @@
  */
 
 import { hasValidStudioSession, STUDIO_COOKIE } from "./auth.ts";
+import { type Meter, newMeter } from "./claude.ts";
 import type { FlyerContent, FlyerInsight } from "./flyer.ts";
 import { toInsight } from "./model.ts";
 import type { TabResult } from "./sheets.ts";
+import { budgetMessage, type MonthSpend } from "./studioBudget.ts";
+import type { StudioEvent } from "./studioLog.ts";
+
+/** A flyer's id, made in the browser when Irene starts a flyer; ties its log rows together. */
+export const FLYER_ID = /^[A-Za-z0-9-]{8,64}$/;
 
 export interface StudioDeps {
   studioPassword: string | undefined;
   readTab: (tab: string) => Promise<TabResult>;
-  generate: (insight: FlyerInsight) => Promise<FlyerContent>;
+  generate: (insight: FlyerInsight, meter: Meter) => Promise<FlyerContent>;
+  log: (event: StudioEvent) => Promise<boolean>;
+  spend: () => Promise<MonthSpend>;
 }
 
 function json(status: number, body: unknown): Response {
@@ -65,7 +73,7 @@ export async function handleFlyerContent(request: Request, deps: StudioDeps): Pr
   if (!hasValidStudioSession(cookieValue(request, STUDIO_COOKIE), deps.studioPassword)) {
     return json(401, { error: "Sign in to the Flyer Studio first." });
   }
-  let body: { insightId?: unknown };
+  let body: { insightId?: unknown; flyerId?: unknown };
   try {
     body = await request.json();
   } catch {
@@ -73,6 +81,8 @@ export async function handleFlyerContent(request: Request, deps: StudioDeps): Pr
   }
   const id = typeof body.insightId === "string" ? body.insightId.trim() : "";
   if (!id || id.length > 100) return json(400, { error: "Send JSON with an insightId." });
+  const flyerId = typeof body.flyerId === "string" ? body.flyerId : "";
+  if (!FLYER_ID.test(flyerId)) return json(400, { error: "Missing flyer id. Reload the page and try again." });
 
   let insight: FlyerInsight | null;
   try {
@@ -82,11 +92,33 @@ export async function handleFlyerContent(request: Request, deps: StudioDeps): Pr
   }
   if (!insight) return json(404, { error: "No insight with that id." });
 
+  let blocked: string | null = null;
   try {
-    const content = await deps.generate(insight);
-    return json(200, { insightId: id, content });
+    blocked = budgetMessage(await deps.spend());
+  } catch {
+    blocked = null; // an unreadable sheet does not block the Studio
+  }
+  if (blocked) return json(429, { error: blocked });
+
+  const meter = newMeter();
+  const event = (note?: string): StudioEvent => ({
+    flyer_id: flyerId,
+    action: "text",
+    insight_id: id,
+    question: insight.question,
+    model: meter.model,
+    tokens_in: meter.tokensIn,
+    tokens_out: meter.tokensOut,
+    cost_usd: meter.usd,
+    note,
+  });
+  try {
+    const content = await deps.generate(insight, meter);
+    await deps.log(event());
+    return json(200, { insightId: id, content, cost_usd: meter.usd });
   } catch (error) {
     const message = error instanceof Error ? error.message : "The flyer text could not be written.";
+    if (meter.calls) await deps.log(event(`failed: ${message}`));
     return json(502, { error: message });
   }
 }

@@ -5,6 +5,8 @@ import { checkFlyerContent, FLYER_JSON_SCHEMA, type FlyerInsight, flyerUserPromp
 import { FLYER_MODEL, FlyerError, generateFlyerContent } from "../lib/flyerGenerate.ts";
 import { handleFlyerContent, type StudioDeps } from "../lib/studioApi.ts";
 import type { TabResult } from "../lib/sheets.ts";
+import type { MonthSpend } from "../lib/studioBudget.ts";
+import type { StudioEvent } from "../lib/studioLog.ts";
 
 const GOOD = {
   headline: "Choose a carrier your cat feels safe in",
@@ -122,16 +124,22 @@ const sheet: Record<string, TabResult> = {
   ] },
   items: { fetchedAt: 0, stale: false, rows: [{ insight_id: "ins1", pain_point: "Cat hates the carrier" }] },
 };
-function deps(over: Partial<StudioDeps> = {}): StudioDeps & { asked: FlyerInsight[] } {
+const SPEND: MonthSpend = { month: "2026-12", pipeline: 3, studio: 1, total: 4, cap: 25, complete: true };
+function deps(over: Partial<StudioDeps> = {}): StudioDeps & { asked: FlyerInsight[]; logged: StudioEvent[] } {
   const asked: FlyerInsight[] = [];
+  const logged: StudioEvent[] = [];
   return {
     asked,
+    logged,
     studioPassword: "studio-pw",
     readTab: async (tab) => sheet[tab],
-    generate: async (insight) => { asked.push(insight); return { ...GOOD }; },
+    generate: async (insight, meter) => { asked.push(insight); meter.usd += 0.02; meter.calls += 1; return { ...GOOD }; },
+    log: async (event) => { logged.push(event); return true; },
+    spend: async () => SPEND,
     ...over,
   };
 }
+const FLYER = "flyer-0001-abcd";
 const post = (body: unknown, cookie = `${STUDIO_COOKIE}=${studioSessionValue("studio-pw")}`, d = deps()) =>
   handleFlyerContent(new Request("https://x.test/api/studio/content", {
     method: "POST", headers: { "Content-Type": "application/json", cookie }, body: JSON.stringify(body),
@@ -139,32 +147,49 @@ const post = (body: unknown, cookie = `${STUDIO_COOKIE}=${studioSessionValue("st
 
 test("the Studio writes flyer text for a real insight, looked up on the server", async () => {
   const d = deps();
-  const res = await post({ insightId: "ins1" }, undefined, d);
+  const res = await post({ insightId: "ins1", flyerId: FLYER }, undefined, d);
   assert.equal(res.status, 200);
   assert.equal((await res.json()).content.headline, GOOD.headline);
   assert.equal(d.asked[0].question, "What kind of carrier is best for a cat?");
   assert.deepEqual(d.asked[0].pain_points, ["Cat hates the carrier"]);
+  assert.equal(d.logged.length, 1);
+  assert.equal(d.logged[0].action, "text");
+  assert.equal(d.logged[0].flyer_id, FLYER);
+  assert.equal(d.logged[0].cost_usd, 0.02);
+});
+
+test("the text step needs a flyer id and stops once the month's budget is spent", async () => {
+  assert.equal((await post({ insightId: "ins1" })).status, 400);
+  const d = deps({ spend: async () => ({ ...SPEND, pipeline: 20, studio: 5, total: 25 }) });
+  const res = await post({ insightId: "ins1", flyerId: FLYER }, undefined, d);
+  assert.equal(res.status, 429);
+  assert.match((await res.json()).error, /budget is used up/);
+  assert.equal(d.asked.length, 0, "no Claude call over budget");
+  const unreadable = deps({ spend: async () => { throw new Error("sheet down"); } });
+  assert.equal((await post({ insightId: "ins1", flyerId: FLYER }, undefined, unreadable)).status, 200, "an unreadable sheet does not block");
 });
 
 test("the Studio is off without its password and closed without its session", async () => {
-  assert.equal((await post({ insightId: "ins1" }, undefined, deps({ studioPassword: undefined }))).status, 503);
-  assert.equal((await post({ insightId: "ins1" }, "")).status, 401);
-  assert.equal((await post({ insightId: "ins1" }, `${STUDIO_COOKIE}=${sessionValue("studio-pw")}`)).status, 401,
+  assert.equal((await post({ insightId: "ins1", flyerId: FLYER }, undefined, deps({ studioPassword: undefined }))).status, 503);
+  assert.equal((await post({ insightId: "ins1", flyerId: FLYER }, "")).status, 401);
+  assert.equal((await post({ insightId: "ins1", flyerId: FLYER }, `${STUDIO_COOKIE}=${sessionValue("studio-pw")}`)).status, 401,
     "the dashboard's view cookie does not open the Studio");
 });
 
 test("unknown insights and bad requests are refused before any Claude call", async () => {
   const d = deps();
-  assert.equal((await post({ insightId: "nope" }, undefined, d)).status, 404);
+  assert.equal((await post({ insightId: "nope", flyerId: FLYER }, undefined, d)).status, 404);
   assert.equal((await post({}, undefined, d)).status, 400);
   assert.equal(d.asked.length, 0);
 });
 
 test("a failed generation comes back as a readable error", async () => {
-  const d = deps({ generate: async () => { throw new FlyerError("Claude declined to write this flyer."); } });
-  const res = await post({ insightId: "ins1" }, undefined, d);
+  const d = deps({ generate: async (_i, meter) => { meter.calls += 1; meter.usd += 0.01; throw new FlyerError("Claude declined to write this flyer."); } });
+  const res = await post({ insightId: "ins1", flyerId: FLYER }, undefined, d);
   assert.equal(res.status, 502);
   assert.match((await res.json()).error, /declined/);
+  assert.equal(d.logged[0].cost_usd, 0.01, "a failed call that was billed is still logged");
+  assert.match(d.logged[0].note ?? "", /^failed/);
 });
 
 test("studio sessions need the studio password", () => {

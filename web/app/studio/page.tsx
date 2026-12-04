@@ -1,9 +1,10 @@
 import Link from "next/link";
 import { cookies } from "next/headers";
 import { Category, Chip, Problem } from "@/components/bits.tsx";
-import { FlyerEditor } from "@/components/FlyerEditor.tsx";
+import { FlyerEditor, type ReopenFlyer } from "@/components/FlyerEditor.tsx";
 import { hasValidStudioSession, STUDIO_COOKIE } from "@/lib/auth.ts";
-import { loadInsights } from "@/lib/data.ts";
+import { loadInsights, loadSavedFlyers } from "@/lib/data.ts";
+import { DIRECTIONS, type DirectionKey, SIZES, type SizeKey } from "@/lib/flyerDesign.ts";
 import { label } from "@/lib/model.ts";
 import { studioLogin } from "./actions.ts";
 
@@ -16,8 +17,11 @@ export default async function StudioPage({
 }) {
   const params = await searchParams;
   const insightId = typeof params.insight === "string" ? params.insight : "";
+  const flyerParam = typeof params.flyer === "string" ? params.flyer : "";
   const password = process.env.STUDIO_PASSWORD;
-  const here = insightId ? `/studio?insight=${encodeURIComponent(insightId)}` : "/studio";
+  const here = insightId
+    ? `/studio?insight=${encodeURIComponent(insightId)}${flyerParam ? `&flyer=${encodeURIComponent(flyerParam)}` : ""}`
+    : "/studio";
 
   if (!password) {
     return (
@@ -55,6 +59,24 @@ export default async function StudioPage({
   const insights = data.items.filter((i) => i.insight_id && i.canonical_question && i.status === "active");
   const chosen = insights.find((i) => i.insight_id === insightId);
 
+  // Reopening a saved flyer from the history.
+  let reopen: ReopenFlyer | null = null;
+  let reopenError = "";
+  if (chosen && flyerParam) {
+    const saved = (await loadSavedFlyers()).items.find((f) => f.flyer_id === flyerParam && f.insight_id === chosen.insight_id);
+    if (saved?.content && saved.html && saved.size in SIZES) {
+      reopen = {
+        flyerId: saved.flyer_id,
+        content: saved.content,
+        html: saved.html,
+        size: saved.size as SizeKey,
+        direction: saved.direction in DIRECTIONS ? (saved.direction as DirectionKey) : null,
+      };
+    } else {
+      reopenError = "That saved flyer could not be reopened (it may be too large to have been stored). Start a new one below.";
+    }
+  }
+
   return (
     <>
       <div className="page-head">
@@ -62,6 +84,7 @@ export default async function StudioPage({
           <h1>Flyer Studio</h1>
           <p className="muted">Insight → flyer text → your photo → the finished flyer.</p>
         </div>
+        <Link href="/studio/history" className="small">Saved flyers and spend</Link>
       </div>
       {data.error && <Problem message={data.error} />}
 
@@ -77,7 +100,8 @@ export default async function StudioPage({
             </div>
             <Link href="/studio" className="small">Choose a different insight</Link>
           </div>
-          <FlyerEditor insightId={chosen.insight_id} />
+          {reopenError && <p className="error-text">{reopenError}</p>}
+          <FlyerEditor key={reopen?.flyerId ?? "draft"} insightId={chosen.insight_id} reopen={reopen} />
         </>
       ) : (
         <div className="card">

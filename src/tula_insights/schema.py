@@ -221,6 +221,33 @@ BATCHES = TabSpec(
     columns=("batch_id", "stage", "submitted_at", "item_ids", "status", "completed_at"),
 )
 
+FLYERS = TabSpec(
+    name="flyers",
+    description=(
+        "Written by the web app's Flyer Studio, append-only: one row per Claude call (with "
+        "its estimated cost) and per saved flyer. The pipeline only reads it, to count "
+        "Studio spend against the monthly Claude cap. Columns must match "
+        "web/lib/studioLog.ts (FLYER_COLUMNS)."
+    ),
+    columns=(
+        "logged_at",
+        "flyer_id",
+        "action",
+        "insight_id",
+        "question",
+        "size",
+        "direction",
+        "model",
+        "tokens_in",
+        "tokens_out",
+        "cost_usd",
+        "headline",
+        "content_json",
+        "design_html",
+        "note",
+    ),
+)
+
 #: Every tab, in the order `setup_sheet.py` creates them.
 TABS: tuple[TabSpec, ...] = (
     ITEMS,
@@ -229,6 +256,7 @@ TABS: tuple[TabSpec, ...] = (
     MANUAL_SUBMISSIONS,
     RUNS,
     ITEMS_ARCHIVE,
+    FLYERS,
     EMBEDDINGS,
     BATCHES,
 )

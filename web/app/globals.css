@@ -186,3 +186,21 @@ button:disabled { opacity: 0.55; cursor: not-allowed; }
 .final-design { margin-top: 22px; border-top: 1px dashed var(--line); padding-top: 16px; }
 .review-note { background: var(--good-bg); color: var(--good); border-radius: 8px; padding: 8px 14px; margin-bottom: 12px; font-size: 14px; }
 .review-note p { margin: 0; }
+
+/* Flyer Studio, part 3 */
+.finish { display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start; }
+.finish-side { flex: 1 1 300px; min-width: 0; }
+.finish-side h3 { margin: 18px 0 6px; font-size: 16px; }
+.version-row { display: flex; align-items: center; gap: 10px; margin-top: 10px; flex-wrap: wrap; }
+.good-text { color: var(--good); font-weight: 500; }
+.spend-bar { height: 10px; border-radius: 6px; background: #efe8f6; overflow: hidden; margin: 6px 0 10px; }
+.spend-bar span { display: block; height: 100%; background: var(--violet); }
+.spend-bar span.high { background: var(--warn); }
+.history-list { display: grid; gap: 14px; }
+.history-item { display: flex; gap: 16px; align-items: flex-start; }
+.history-body { min-width: 0; }
+.history-body h3 { margin: 0 0 4px; font-size: 17px; }
+.history-body p { margin: 2px 0; }
+.button-link { display: inline-block; margin-top: 8px; background: var(--violet); color: #fff; padding: 6px 14px; border-radius: 8px; text-decoration: none; font-weight: 600; font-size: 14px; }
+.button-link:hover { opacity: 0.9; }
+@media (max-width: 560px) { .history-item { flex-direction: column; } }

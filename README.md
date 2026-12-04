@@ -50,7 +50,8 @@ whatever arrived — there is a feed every day, even on a bad one.
 
 ## The spreadsheet
 
-One spreadsheet, eight tabs. `scripts/setup_sheet.py` creates them.
+One spreadsheet, nine tabs (the ninth, `flyers`, is written by the web app's Flyer
+Studio). `scripts/setup_sheet.py` creates them.
 
 | Tab | Holds | Who edits it |
 |---|---|---|
@@ -425,8 +426,9 @@ keeps it out of search results but does not stop a forwarded link. To require a 
 password later, set `VIEW_PASSWORD` and redeploy — no code change.
 
 The app reads the sheet on the server only, with the pipeline's service account and the
-**read-only** Sheets scope, so it cannot change anything; the key never reaches the
-browser. Each tab is cached for five minutes.
+**read-only** Sheets scope; the key never reaches the browser. Each tab is cached for
+five minutes. The one exception is the Flyer Studio, which **appends** rows to its own
+`flyers` tab (below) with the read-write scope, and writes nothing else.
 
 **The feed API**, for Irene and Gigi's pipeline:
 
@@ -443,7 +445,7 @@ left out. With a token set, a wrong or missing one gets 401.
 
 ### The Flyer Studio (`/studio`)
 
-Turns an insight into a flyer, in steps. **Built so far: steps 1 and 2.**
+Turns an insight into a flyer, in three steps.
 
 1. **Flyer text.** On the Today, Insights or Reddit page, click **Make flyer** on an
    insight. Claude Opus 5.5 writes the text that goes *on* the flyer — headline,
@@ -472,13 +474,35 @@ Turns an insight into a flyer, in steps. **Built so far: steps 1 and 2.**
 
    Cost (estimate, check it in the Claude Console): roughly US$0.50–0.70 per flyer for three
    designs plus one review, most of it Opus output tokens.
-3. *(next)* Revisions in plain words, PNG/PDF download and saved history.
+3. **Finish.** Irene asks for changes in her own words ("make the headline bigger",
+   "move the text away from the cat's face"), with undo and redo between versions. The
+   approved words never change: a request that needs new words is declined with a pointer
+   to step 1. After changes, **Check this version** runs Claude's rendered check again.
+   **Download PNG** (a high-quality JPEG instead if the PNG would be over 4 MB) or
+   **PDF** (one page at the flyer's exact size) are rendered by headless Chrome on the
+   server; **Download HTML** is built in the browser and works even where Chrome cannot
+   run (open it in a browser, or print it to PDF).
+
+**Saved flyers and spend** (`/studio/history`). Every download saves the flyer (its text
+and design, not the photo) to the sheet's `flyers` tab, and every Claude call the Studio
+makes is logged there with its estimated cost, worked out from the reply's token counts
+at the prices in `web/lib/claude.ts`. The history lists saved flyers newest first, with
+what each cost; **Reopen** loads one back into the Studio (add the photo again to carry
+on). Designs over a cell's 50,000 characters are stored gzipped, or not at all if still
+too large. The service account must be an **Editor** on the sheet, which the pipeline's
+already is; the tab is created on first use (and by the pipeline's prepare step).
+
+**One monthly budget.** Studio spend counts against the same monthly Claude cap as the
+pipeline (`monthly_caps.claude_usd` in `config/budget.yaml`, US$25): the pipeline's ledger
+adds the `flyers` tab's costs, and the Studio refuses new Claude calls once runs plus
+Studio reach the cap (downloads still work). The Studio keeps its own copy of the cap in
+`web/lib/studioBudget.ts`; a test fails if the two differ. All figures are estimates:
+the Claude Console has the real bill.
 
 The Studio has **its own password** (`STUDIO_PASSWORD`), separate from the dashboard's,
 because every flyer spends Claude credit; without it, or without `ANTHROPIC_API_KEY`, the
-Studio is switched off. Drafts are kept in the browser until approved. Studio spend is
-**not** yet counted in the pipeline's monthly budget (that reads the `runs` tab); check
-it in the Claude Console.
+Studio is switched off. Drafts and unfinished designs are kept in the browser; photos are
+never stored anywhere, only held while the page is open.
 
 ### Deploying on Vercel
 

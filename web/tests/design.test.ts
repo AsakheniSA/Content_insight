@@ -3,8 +3,9 @@ import { test } from "node:test";
 import { STUDIO_COOKIE, studioSessionValue } from "../lib/auth.ts";
 import type { FlyerContent } from "../lib/flyer.ts";
 import { checkDesign, DESIGN_CSP, designDocument, PHOTO, sanitizeDesignHtml } from "../lib/flyerDesign.ts";
-import { designFlyer, reviewFlyer } from "../lib/flyerDesignGenerate.ts";
-import { type DesignDeps, handleDesign, handleReview, MAX_PHOTO_BASE64 } from "../lib/studioDesignApi.ts";
+import { designFlyer, reviewFlyer, reviseFlyer } from "../lib/flyerDesignGenerate.ts";
+import type { StudioEvent } from "../lib/studioLog.ts";
+import { type DesignDeps, handleDesign, handleDownload, handleReview, handleRevise, MAX_PHOTO_BASE64 } from "../lib/studioDesignApi.ts";
 
 const CONTENT: FlyerContent = {
   headline: "Choose a carrier your cat feels safe in",
@@ -129,16 +130,25 @@ test("the review keeps a fix only when it still passes every rule", async () => 
 
 // --- the routes -----------------------------------------------------------------------
 
+let logged: StudioEvent[] = [];
+const SPEND = { month: "2026-12", pipeline: 3, studio: 1, total: 4, cap: 25, complete: true };
 function deps(over: Partial<DesignDeps> = {}): DesignDeps {
+  logged = [];
   return {
     studioPassword: "studio-pw",
-    design: async () => flyerHtml(),
-    render: async () => Buffer.from("png"),
-    review: async ({ html }) => ({ html, problems: [], changed: false }),
+    design: async (_a, meter) => { meter.usd += 0.15; meter.calls += 1; return flyerHtml(); },
+    render: async (_h, _p, _s, format) => ({ data: Buffer.from(format), mime: format === "pdf" ? "application/pdf" : "image/png", ext: format }),
+    review: async ({ html }, meter) => { meter.usd += 0.1; meter.calls += 1; return { html, problems: [], changed: false }; },
+    revise: async ({ html }, meter) => { meter.usd += 0.08; meter.calls += 1; return { done: true, message: "Made the headline bigger.", html: html.replace("<h1>", "<h1 style=\"font-size:80px\">") }; },
+    log: async (event) => { logged.push(event); return true; },
+    spend: async () => SPEND,
+    question: async () => "What kind of carrier is best for a cat?",
     ...over,
   };
 }
-const body = (over: Record<string, unknown> = {}) => ({ content: CONTENT, size: "portrait", direction: "full_bleed", photo: PHOTO_OK, ...over });
+const body = (over: Record<string, unknown> = {}) => ({
+  content: CONTENT, size: "portrait", direction: "full_bleed", photo: PHOTO_OK, flyerId: "flyer-0001-abcd", insightId: "ins1", ...over,
+});
 const req = (b: unknown, cookie = `${STUDIO_COOKIE}=${studioSessionValue("studio-pw")}`) =>
   new Request("https://x/api/studio/design", { method: "POST", headers: { "Content-Type": "application/json", cookie }, body: JSON.stringify(b) });
 
@@ -167,6 +177,7 @@ test("the review route still returns the design when rendering or the check fail
   const ok = await (await handleReview(req(body({ html: flyerHtml() })), deps())).json();
   assert.equal(ok.reviewed, true);
   const noChrome = await (await handleReview(req(body({ html: flyerHtml() })), deps({ render: async () => { throw new Error("no chrome"); } }))).json();
+  assert.equal(logged.length, 0, "nothing billed, nothing logged");
   assert.equal(noChrome.reviewed, false);
   assert.ok(noChrome.html.includes(CONTENT.headline));
   const noClaude = await (await handleReview(req(body({ html: flyerHtml() })), deps({ review: async () => { throw new Error("down"); } }))).json();
@@ -174,4 +185,87 @@ test("the review route still returns the design when rendering or the check fail
   assert.equal((await handleReview(req(body({ html: "" })), deps())).status, 400);
   const scrubbed = await (await handleReview(req(body({ html: flyerHtml(CONTENT, "<script>x()</script>") })), deps())).json();
   assert.ok(!scrubbed.html.includes("<script"), "unsafe HTML is stripped before anything else");
+});
+
+test("design and review costs are logged against the flyer, and returned", async () => {
+  const res = await (await handleDesign(req(body()), deps())).json();
+  assert.equal(res.cost_usd, 0.15);
+  assert.equal(logged[0].action, "design");
+  assert.equal(logged[0].direction, "full_bleed");
+  assert.equal(logged[0].flyer_id, "flyer-0001-abcd");
+  const review = await (await handleReview(req(body({ html: flyerHtml() })), deps())).json();
+  assert.equal(review.cost_usd, 0.1);
+  assert.equal(logged[0].action, "review");
+});
+
+test("every Claude route refuses once the month's budget is spent, without calling Claude", async () => {
+  let called = 0;
+  const over = deps({
+    spend: async () => ({ ...SPEND, pipeline: 24.5, studio: 0.5, total: 25 }),
+    design: async () => { called++; return flyerHtml(); },
+    revise: async () => { called++; return { done: true, message: "", html: flyerHtml() }; },
+  });
+  assert.equal((await handleDesign(req(body()), over)).status, 429);
+  assert.equal((await handleRevise(req(body({ html: flyerHtml(), instruction: "Bigger headline" })), over)).status, 429);
+  assert.equal((await handleReview(req(body({ html: flyerHtml() })), over)).status, 429);
+  assert.equal(called, 0);
+  assert.equal((await handleDownload(req(body({ html: flyerHtml(), format: "png" })), over)).status, 200, "downloads cost nothing and still work");
+});
+
+test("a flyer id is required on every design route", async () => {
+  assert.equal((await handleDesign(req(body({ flyerId: "" })), deps())).status, 400);
+  assert.equal((await handleDesign(req(body({ flyerId: "../../etc" })), deps())).status, 400);
+});
+
+test("the revise route checks the request and returns the new version", async () => {
+  const ok = await (await handleRevise(req(body({ html: flyerHtml(), instruction: "Make the headline bigger" })), deps())).json();
+  assert.equal(ok.done, true);
+  assert.ok(ok.html.includes("font-size:80px"));
+  assert.equal(logged[0].action, "revise");
+  assert.equal(logged[0].note, "Make the headline bigger");
+  assert.equal((await handleRevise(req(body({ html: flyerHtml(), instruction: "" })), deps())).status, 400);
+  assert.equal((await handleRevise(req(body({ html: flyerHtml(), instruction: "x".repeat(401) })), deps())).status, 400);
+  assert.equal((await handleRevise(req(body({ instruction: "Bigger" })), deps())).status, 400);
+});
+
+test("a revision that needs new words is declined politely; one that breaks the rules is retried", async () => {
+  const declined = await reviseFlyer({ html: flyerHtml(), content: CONTENT, size: "portrait", photo: PHOTO_OK, instruction: "Change the headline to Hello" },
+    fakeClient([reply({ can_do: false, message: "Change the words in step 1, the flyer text.", html: "" })]).client);
+  assert.equal(declined.done, false);
+  assert.equal(declined.html, flyerHtml());
+  assert.match(declined.message, /step 1/);
+
+  const fake = fakeClient([
+    reply({ can_do: true, message: "Done", html: flyerHtml({ ...CONTENT, tip: "Changed tip." }) }),
+    reply({ can_do: true, message: "Made the headline bigger.", html: flyerHtml(CONTENT, "<span>bigger</span>") }),
+  ]);
+  const fixed = await reviseFlyer({ html: flyerHtml(), content: CONTENT, size: "portrait", photo: PHOTO_OK, instruction: "Bigger <script>" }, fake.client);
+  assert.equal(fixed.done, true);
+  assert.ok(fixed.html.includes("bigger"));
+  const firstText = (fake.seen[0].messages as { content: { text?: string }[] }[])[0].content[1].text ?? "";
+  assert.ok(firstText.includes("<change_request>") && !firstText.includes("<script>"), "the request is fenced and cannot open tags");
+  const retryText = (fake.seen[1].messages as { content: { text?: string }[] }[])[0].content[1].text ?? "";
+  assert.ok(retryText.includes("tip is missing"));
+});
+
+test("downloads save the flyer first, then return the file", async () => {
+  const res = await handleDownload(req(body({ html: flyerHtml(), format: "pdf", direction: "split" })), deps());
+  assert.equal(res.status, 200);
+  assert.equal(res.headers.get("Content-Type"), "application/pdf");
+  assert.match(res.headers.get("Content-Disposition") ?? "", /filename="tula-choose-a-carrier-your-cat-feels-safe-in\.pdf"/);
+  assert.equal(res.headers.get("X-Flyer-Saved"), "1");
+  assert.equal(logged[0].action, "saved");
+  assert.equal(logged[0].direction, "split");
+  assert.equal(logged[0].question, "What kind of carrier is best for a cat?");
+  assert.equal(logged[0].content?.headline, CONTENT.headline);
+  assert.ok(logged[0].design_html?.includes(CONTENT.headline));
+
+  const saveOnly = await (await handleDownload(req(body({ html: flyerHtml(), format: "none" })), deps())).json();
+  assert.equal(saveOnly.saved, true);
+  const noChrome = await handleDownload(req(body({ html: flyerHtml(), format: "png" })), deps({ render: async () => { throw new Error("no chrome"); } }));
+  assert.equal(noChrome.status, 503);
+  const msg = await noChrome.json();
+  assert.match(msg.error, /Download HTML/);
+  assert.equal(msg.saved, true, "still saved when rendering fails");
+  assert.equal((await handleDownload(req(body({ html: flyerHtml(), format: "gif" })), deps())).status, 400);
 });
