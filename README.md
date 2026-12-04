@@ -448,13 +448,23 @@ left out. With a token set, a wrong or missing one gets 401.
 Turns an insight into a flyer, in three steps.
 
 1. **Flyer text.** On the Today, Insights or Reddit page, click **Make flyer** on an
-   insight. Claude Opus 5.5 writes the text that goes *on* the flyer — headline,
-   subheading, three or four key points, a tip, a call to action, small print and two
-   other headline options. Irene edits any of it and approves it. The text is held to
-   rules so flyers stay accurate when shared: no numbers, no specific laws, airline rules
-   or medical claims (the small print points people to the right authority instead), no
-   invented web addresses or handles, no emoji or exclamation marks. The server looks the
-   insight up by id, so it only ever writes about real insights.
+   insight. Claude Opus 5.5 writes the text that goes *on* the flyer: the headline (the
+   line, up to 12 words), the subheading (the plain line), two to four key points, a tip
+   (the useful detail), a call to action (the soft close), small print and two other
+   headline options. Irene edits any of it and approves it. The text is held to rules so
+   flyers stay accurate and on brand when shared: no numbers, no specific laws, airline
+   rules or medical claims (the small print points people to the right authority or a
+   vet instead), no invented web addresses or handles, no emoji, exclamation marks, em
+   dashes, ellipses or hashtags, and none of the words the brand guide rules out ("AI",
+   "smart", "owners", "users", hype words). The server looks the insight up by id, so it
+   only ever writes about real insights.
+
+   **Brand.** Every prompt that writes words uses `web/lib/brand.ts`, taken from the Tula
+   Brand Guide v2.2: worry, clarity, calm; the personality and registers; South African
+   English; pets are she or he; care instructions, not veterinary diagnosis. It also
+   lists what Tula offers: `LIVE_FEATURES` is empty until a feature is confirmed live, so
+   Claude mentions every feature only as "coming soon". Add a feature there when it
+   launches.
 2. **Photo and design.** Irene uploads a photo she has the rights to (the browser shrinks
    it to at most 1600 px before sending) and picks a size: Instagram portrait 1080 × 1350
    (default), square 1080 × 1080 or story 1080 × 1920. Claude Opus 5.5 looks at the photo
@@ -478,11 +488,11 @@ Turns an insight into a flyer, in three steps.
    "move the text away from the cat's face"), with undo and redo between versions. The
    approved words never change: a request that needs new words is declined with a pointer
    to step 1. After changes, **Check this version** runs Claude's rendered check again.
-   **Write a caption** drafts the post caption to go under the flyer (a hook, a little
-   context, a question for comments, a line about Tula, and three to six hashtags), from
-   the approved text and the insight, under the same accuracy rules as the flyer (no
-   numbers, invented links or rule-based claims; at most three emoji and one exclamation
-   mark). Irene edits it freely and copies it; it is saved with the flyer.
+   **Write a caption** drafts the post caption to go under the flyer (the plain line, one
+   useful detail, a soft close), from the approved text and the insight, in Tula's voice
+   and under the same accuracy rules as the flyer. No hashtags, as the brand guide asks;
+   at most two emoji, only from the house set (🤍 🐾 🐈 🐕 ✈️ 🧳 🌿 ☀️) and only at the end of
+   a line. Irene edits it freely and copies it; it is saved with the flyer.
    **Download PNG** (a high-quality JPEG instead if the PNG would be over 4 MB) or
    **PDF** (one page at the flyer's exact size) are rendered by headless Chrome on the
    server; **Download HTML** is built in the browser and works even where Chrome cannot

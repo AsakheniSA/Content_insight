@@ -177,10 +177,10 @@ export function FlyerEditor({ insightId, reopen = null }: { insightId: string; r
   return (
     <div className="card studio-step">
       <h2>1. Flyer text</h2>
-      <p className="muted small">Edit anything, then approve. Flyers carry no numbers, web addresses or exclamation marks, so they stay accurate when shared.</p>
+      <p className="muted small">Edit anything, then approve. Written in Tula&apos;s voice: worry, clarity, calm. Flyers carry no numbers, web addresses, exclamation marks, em dashes or hashtags, so they stay accurate and on brand when shared.</p>
       {error && <p className="error-text" role="alert">{error}</p>}
 
-      <Field id="f-headline" label="Headline" value={content.headline} max={LIMITS.headline} onChange={set("headline")} />
+      <Field id="f-headline" label="Headline: the line (up to 12 words)" value={content.headline} max={LIMITS.headline} onChange={set("headline")} />
       {content.alternative_headlines.length > 0 && (
         <div className="alt-headlines">
           <span className="muted small">Other headlines:</span>
@@ -191,7 +191,7 @@ export function FlyerEditor({ insightId, reopen = null }: { insightId: string; r
           ))}
         </div>
       )}
-      <Field id="f-sub" label="Subheading" value={content.subheading} max={LIMITS.subheading} onChange={set("subheading")} multiline />
+      <Field id="f-sub" label="Subheading: the plain line" value={content.subheading} max={LIMITS.subheading} onChange={set("subheading")} multiline />
 
       <fieldset className="points">
         <legend>Key points ({LIMITS.minPoints}–{LIMITS.maxPoints})</legend>
@@ -209,8 +209,8 @@ export function FlyerEditor({ insightId, reopen = null }: { insightId: string; r
         )}
       </fieldset>
 
-      <Field id="f-tip" label="Tip" value={content.tip} max={LIMITS.tip} onChange={set("tip")} />
-      <Field id="f-cta" label="Call to action" value={content.call_to_action} max={LIMITS.call_to_action} onChange={set("call_to_action")} />
+      <Field id="f-tip" label="Tip: the useful detail" value={content.tip} max={LIMITS.tip} onChange={set("tip")} />
+      <Field id="f-cta" label="Call to action: the soft close" value={content.call_to_action} max={LIMITS.call_to_action} onChange={set("call_to_action")} />
       <Field id="f-small" label="Small print" value={content.small_print} max={LIMITS.small_print} onChange={set("small_print")} />
 
       {!check.ok && (

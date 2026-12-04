@@ -19,35 +19,38 @@ const CONTENT: FlyerContent = {
 
 const GOOD = {
   caption:
-    "Does your cat vanish the moment the carrier comes out? You are not alone.\n\nA carrier that feels safe makes every trip calmer, for both of you. Leave it out at home with a soft blanket inside, so it becomes just another cosy spot.\n\nWhat has helped your cat with travel? Tell us below.\n\nPlanning a trip with your cat? Tula is here to help. 🐾",
-  hashtags: ["#CatTravel", "#PetTravel", "#TulaPets", "#CatCarrier"],
+    "A carrier she trusts makes every trip calmer, from the vet to a new home.\n\nLeave it out at home with a soft blanket inside, so it becomes just another quiet spot to nap. Save this for the next time you pack. 🐾\n\nTell us how she travels. Tula is coming soon, with everything about your pet in one place. 🤍",
 };
 
-test("a good caption passes; numbers, links, too many emoji or hashtags in the text fail", () => {
+test("a good caption passes; numbers, links, hashtags and off-brand emoji or words fail", () => {
   const ok = checkCaption(GOOD);
-  assert.ok(ok.ok);
-  const cases: [Partial<typeof GOOD>, RegExp][] = [
-    [{ caption: `${GOOD.caption} Book 30 days ahead.` }, /number/],
-    [{ caption: `${GOOD.caption} Visit www.tula.co.za` }, /web address/],
-    [{ caption: `${GOOD.caption} 🐱🐶🐾✈️` }, /emoji/],
-    [{ caption: `${GOOD.caption} Yes! Really!` }, /exclamation/],
-    [{ caption: `${GOOD.caption} #CatTravel` }, /hashtags belong/i],
-    [{ caption: "Too short." }, /too short/],
-    [{ hashtags: ["#CatTravel"] }, /3 to 6/],
-    [{ hashtags: ["#Cat Travel", "#PetTravel", "#Tula"] }, /not valid/],
+  assert.ok(ok.ok, JSON.stringify(ok));
+  const cases: [string, RegExp][] = [
+    [`${GOOD.caption} Book 30 days ahead.`, /number/],
+    [`${GOOD.caption} Visit www.tula.co.za`, /web address/],
+    [`${GOOD.caption}\nOne more 🐈`, /3 emoji/],
+    [GOOD.caption.replace("🤍", "😍"), /not in Tula's set/],
+    [GOOD.caption.replace("nap.", "nap 🐾 and rest."), /mid-sentence/],
+    [`${GOOD.caption} Yes! Really!`, /exclamation/],
+    [`${GOOD.caption} #CatTravel`, /hashtag/],
+    [`${GOOD.caption} It is seamless.`, /hype/],
+    [`${GOOD.caption} For cat owners.`, /owners/],
+    [`${GOOD.caption} Calm — always.`, /em dash/],
+    [`${GOOD.caption} Our AI helps.`, /AI/],
+    ["Too short.", /too short/],
   ];
-  for (const [over, problem] of cases) {
-    const result = checkCaption({ ...GOOD, ...over });
-    assert.ok(!result.ok, JSON.stringify(over));
-    assert.ok(!result.ok && result.problems.some((p) => problem.test(p)), `${JSON.stringify(over)} → ${!result.ok && result.problems}`);
+  for (const [caption, problem] of cases) {
+    const result = checkCaption({ caption });
+    assert.ok(!result.ok, caption);
+    assert.ok(!result.ok && result.problems.some((p) => problem.test(p)), `${caption} → ${!result.ok && result.problems}`);
   }
 });
 
-test("hashtags are normalised: a missing # is added and repeats dropped", () => {
-  const result = checkCaption({ ...GOOD, hashtags: ["CatTravel", "#cattravel", "#PetTravel", "#TulaPets"] });
+test("the caption is pasted as it is, with no hashtags added", () => {
+  const result = checkCaption({ caption: `  ${GOOD.caption}  ` });
   assert.ok(result.ok);
-  assert.deepEqual(result.ok && result.caption.hashtags, ["#CatTravel", "#PetTravel", "#TulaPets"]);
-  assert.ok(result.ok && captionText(result.caption).endsWith("#CatTravel #PetTravel #TulaPets"));
+  assert.equal(result.ok && captionText(result.caption), GOOD.caption);
+  assert.ok(!(result.ok && /#/.test(captionText(result.caption))));
 });
 
 test("the prompt fences the flyer text and question as data", () => {
@@ -55,6 +58,8 @@ test("the prompt fences the flyer text and question as data", () => {
   assert.ok(prompt.includes("<flyer_text>") && prompt.includes("<insight_question>"));
   assert.ok(!prompt.includes("<b>"));
   assert.match(CAPTION_SYSTEM_PROMPT, /South African English/);
+  assert.match(CAPTION_SYSTEM_PROMPT, /No hashtags/);
+  assert.match(CAPTION_SYSTEM_PROMPT, /worry, clarity, calm/);
 });
 
 function fakeClient(replies: unknown[]) {
@@ -69,7 +74,7 @@ const reply = (obj: unknown) => ({ stop_reason: "end_turn", content: [{ type: "t
 test("a caption that breaks a rule is retried once with the reasons", async () => {
   const fake = fakeClient([reply({ ...GOOD, caption: `${GOOD.caption} In 3 easy steps.` }), reply(GOOD)]);
   const caption = await generateCaption({ content: CONTENT, question: "q" }, fake.client);
-  assert.equal(caption.hashtags.length, 4);
+  assert.equal(caption.caption, GOOD.caption);
   assert.equal(fake.seen[0].model, "claude-opus-5-5");
   const retry = (fake.seen[1].messages as { content: string }[])[0].content;
   assert.ok(retry.includes("contains a number"));

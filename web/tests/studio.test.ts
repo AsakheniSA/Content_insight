@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { hasValidStudioSession, STUDIO_COOKIE, sessionValue, studioSessionValue } from "../lib/auth.ts";
-import { checkFlyerContent, FLYER_JSON_SCHEMA, type FlyerInsight, flyerUserPrompt } from "../lib/flyer.ts";
+import { checkFlyerContent, FLYER_JSON_SCHEMA, FLYER_SYSTEM_PROMPT, type FlyerInsight, flyerUserPrompt } from "../lib/flyer.ts";
 import { FLYER_MODEL, FlyerError, generateFlyerContent } from "../lib/flyerGenerate.ts";
 import { handleFlyerContent, type StudioDeps } from "../lib/studioApi.ts";
 import type { TabResult } from "../lib/sheets.ts";
@@ -42,6 +42,13 @@ test("numbers, invented addresses, emoji and exclamation marks are refused", () 
     [{ call_to_action: "Follow @tulapets" }, /web address or handle/],
     [{ headline: "Happy travels 🐱" }, /emoji/],
     [{ headline: "Travel calmly!" }, /exclamation/],
+    [{ subheading: "Calm trips — every time." }, /em dash/],
+    [{ tip: "Pack early..." }, /ellipsis/],
+    [{ tip: "Every cat owner knows this." }, /owners/],
+    [{ call_to_action: "Our smart pet insights" }, /smart/],
+    [{ call_to_action: "Plan it with Tula AI" }, /AI/],
+    [{ subheading: "A seamless trip for you both." }, /hype/],
+    [{ tip: "Pack her blanket #CatTravel" }, /hashtag/],
   ];
   for (const [change, expected] of cases) {
     const result = checkFlyerContent({ ...GOOD, ...change });
@@ -50,10 +57,13 @@ test("numbers, invented addresses, emoji and exclamation marks are refused", () 
 });
 
 test("lengths and the number of points are enforced", () => {
-  const long = checkFlyerContent({ ...GOOD, headline: "x".repeat(61) });
-  assert.ok(!long.ok && long.problems[0].includes("61 characters"));
-  const few = checkFlyerContent({ ...GOOD, points: ["One tip", "Two tips"] });
-  assert.ok(!few.ok && few.problems.some((p) => p.includes("2 points")));
+  const long = checkFlyerContent({ ...GOOD, headline: "x".repeat(71) });
+  assert.ok(!long.ok && long.problems[0].includes("71 characters"));
+  const wordy = checkFlyerContent({ ...GOOD, headline: "She knows the carrier means a trip and so she hides under the bed" });
+  assert.ok(!wordy.ok && wordy.problems.some((p) => p.includes("14 words")));
+  assert.ok(checkFlyerContent({ ...GOOD, points: ["One tip", "Two tips"] }).ok, "two points are enough");
+  const few = checkFlyerContent({ ...GOOD, points: ["One tip"] });
+  assert.ok(!few.ok && few.problems.some((p) => p.includes("1 points")));
   const empty = checkFlyerContent({ ...GOOD, subheading: "  " });
   assert.ok(!empty.ok && empty.problems.some((p) => p.includes("subheading is empty")));
   assert.ok(!checkFlyerContent(null).ok);
@@ -65,6 +75,12 @@ test("the prompt carries the insight as fenced data", () => {
   assert.ok(!prompt.includes("<b>"), "angle brackets in the data cannot break the fence");
   assert.ok(prompt.includes("Cat hates the carrier"));
   assert.deepEqual(FLYER_JSON_SCHEMA.required.length, 7);
+});
+
+test("the system prompt carries the brand guide's voice and its limits on claims", () => {
+  for (const rule of [/worry, clarity, calm/, /never "it"/, /Never "users" or "owners"/, /not veterinary diagnosis/, /coming soon/, /Cats and dogs carry equal weight/]) {
+    assert.match(FLYER_SYSTEM_PROMPT, rule);
+  }
 });
 
 // --- the Claude call -----------------------------------------------------------------

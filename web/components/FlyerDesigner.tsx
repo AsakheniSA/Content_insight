@@ -328,7 +328,7 @@ export function FlyerDesigner({
     try {
       const data = await post("/api/studio/caption", { content, flyerId, insightId });
       addCost(data);
-      setCaption(`${data.caption}\n\n${(data.hashtags ?? []).join(" ")}`.trim());
+      setCaption(String(data.caption ?? "").trim());
     } catch (err) {
       setCaptionNote({ ok: false, text: err instanceof Error ? err.message : "The caption could not be written." });
     } finally {
@@ -551,7 +551,7 @@ export function FlyerDesigner({
               <span className="muted small">{caption.length}/2200</span>
             </div>
           ) : (
-            <p className="muted small">Claude writes a caption to go under the post, from the approved text: a hook, a little context, a question for comments and hashtags. Same accuracy rules as the flyer.</p>
+            <p className="muted small">Claude writes a caption to go under the post, from the approved text, in Tula's voice: a plain line, one useful detail and a soft close. No hashtags, and at most two emoji from Tula's set. Same accuracy rules as the flyer.</p>
           )}
           <div className="studio-actions">
             <button type="button" className={caption ? "secondary" : undefined} onClick={writeCaption} disabled={busy}>
