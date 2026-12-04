@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { connection } from "next/server";
 import { Nav } from "@/components/Nav.tsx";
 import "./globals.css";
 
 export const metadata: Metadata = {
   title: "Tula Insights",
-  description: "What pet owners are asking, deduplicated and ranked daily.",
+  description: "What pet parents are asking, deduplicated and ranked daily.",
   robots: { index: false, follow: false },
 };
 
@@ -19,13 +20,16 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
         <link
           rel="stylesheet"
-          href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap"
+          href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Poppins:wght@300;400;500&display=swap"
         />
       </head>
       <body>
         <header className="top">
           <div className="wrap top-inner">
-            <span className="brand">Tula <span>Insights</span></span>
+            <Link href="/" className="brand">
+              <img src="/brand/tula-logo-dark.png" alt="Tula" width={104} height={34} />
+              <span>Insights</span>
+            </Link>
             <Nav gated={Boolean(process.env.VIEW_PASSWORD)} />
           </div>
         </header>

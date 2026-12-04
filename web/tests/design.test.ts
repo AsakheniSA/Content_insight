@@ -2,7 +2,10 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { STUDIO_COOKIE, studioSessionValue } from "../lib/auth.ts";
 import type { FlyerContent } from "../lib/flyer.ts";
-import { checkDesign, DESIGN_CSP, designDocument, PHOTO, sanitizeDesignHtml } from "../lib/flyerDesign.ts";
+import {
+  checkDesign, DESIGN_CSP, DESIGN_SYSTEM_PROMPT, designDocument, LOGO_DARK, LOGO_LIGHT, PHOTO, REVIEW_SYSTEM_PROMPT, REVISE_SYSTEM_PROMPT, sanitizeDesignHtml,
+} from "../lib/flyerDesign.ts";
+import { LOGO_DARK_PNG, LOGO_LIGHT_PNG } from "../lib/logo.ts";
 import { designFlyer, reviewFlyer, reviseFlyer } from "../lib/flyerDesignGenerate.ts";
 import type { StudioEvent } from "../lib/studioLog.ts";
 import { type DesignDeps, handleDesign, handleDownload, handleReview, handleRevise, MAX_PHOTO_BASE64 } from "../lib/studioDesignApi.ts";
@@ -24,7 +27,7 @@ const CONTENT: FlyerContent = {
 function flyerHtml(content = CONTENT, extra = ""): string {
   return `<!doctype html><html><head><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins"><style>
 .root{position:relative;width:1080px;height:1350px;overflow:hidden;background:url('${PHOTO}') center/cover}</style></head>
-<body><div class="root"><header>Tula</header><h1>${content.headline}</h1><p>${content.subheading}</p>
+<body><div class="root"><header><img src="${LOGO_DARK}" alt="Tula" style="width:220px"></header><h1>${content.headline}</h1><p>${content.subheading}</p>
 <ul>${content.points.map((p) => `<li>${p}</li>`).join("")}</ul><p>${content.tip}</p>
 <strong>${content.call_to_action.replace("'", "&rsquo;")}</strong><small>${content.small_print}</small>${extra}</div></body></html>`;
 }
@@ -56,6 +59,23 @@ test("a good design passes the checks; dropped text, no photo or wrong size fail
   assert.ok(checkDesign(flyerHtml().replaceAll(PHOTO, "none"), CONTENT, "portrait").some((p) => p.includes("photo")));
   assert.ok(checkDesign(flyerHtml(), CONTENT, "square").some((p) => p.includes("1080px tall")));
   assert.deepEqual(checkDesign("", CONTENT, "portrait"), ["The design came back empty."]);
+});
+
+test("the logo is the official image, exactly once, and is filled in for previews and renders", () => {
+  const noLogo = flyerHtml().replace(/<img src="\{\{LOGO_DARK\}\}"[^>]*>/, "<span>tula</span>");
+  assert.ok(checkDesign(noLogo, CONTENT, "portrait").some((p) => p.includes("logo is missing")));
+  const twice = flyerHtml(CONTENT, `<img src="${LOGO_LIGHT}" alt="Tula">`);
+  assert.ok(checkDesign(twice, CONTENT, "portrait").some((p) => p.includes("more than once")));
+  assert.ok(sanitizeDesignHtml(twice).includes(LOGO_LIGHT), "logo placeholders survive the sanitiser");
+  const doc = designDocument(flyerHtml(), DATA_URL);
+  assert.ok(doc.includes(LOGO_DARK_PNG) && !doc.includes(LOGO_DARK));
+  assert.match(LOGO_LIGHT_PNG, /^data:image\/png;base64,[A-Za-z0-9+/=]+$/);
+  for (const rule of [/#F7F0E4/, /#D65F3C/, /Cormorant Garamond/, /never typed/, /never wallpaper/]) {
+    assert.match(DESIGN_SYSTEM_PROMPT, rule);
+    assert.match(REVIEW_SYSTEM_PROMPT, rule);
+    assert.match(REVISE_SYSTEM_PROMPT, rule);
+  }
+  assert.ok(!/#270B51|#763CB0/i.test(DESIGN_SYSTEM_PROMPT), "the old purple palette is gone");
 });
 
 test("the preview document carries the photo and a locked-down policy in <head>, not <header>", () => {

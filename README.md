@@ -469,9 +469,19 @@ Turns an insight into a flyer, in three steps.
    it to at most 1600 px before sending) and picks a size: Instagram portrait 1080 × 1350
    (default), square 1080 × 1080 or story 1080 × 1920. Claude Opus 5.5 looks at the photo
    and designs three directions at once (**Full photo**, **Split**, **Framed**), each as
-   one self-contained HTML page in Tula's colours and Poppins. Every design is checked in
-   code: the approved text must appear word for word, the photo must be used and the size
-   must be exact, or Claude is asked once more. When she picks one, the server renders it
+   one self-contained HTML page following the brand guide: warm ivory, chocolate, espresso,
+   olive and sand, with persimmon only as a small accent; Cormorant Garamond headlines and
+   Poppins Light text. The three directions rotate the background (photo with a dark
+   scrim, olive panel, ivory canvas) so the feed is not all brown and beige. Every design
+   is checked in code: the approved text must appear word for word, the photo must be
+   used, the logo must appear exactly once and the size must be exact, or Claude is asked
+   once more.
+
+   **Logo.** Claude places the official logo image through a placeholder (`{{LOGO_LIGHT}}`
+   on ivory or sand, `{{LOGO_DARK}}` on dark colours or the photo); it never types or
+   draws a wordmark. For now the logo is cut from the brand guide's logo page
+   (`web/public/brand/*.png`, embedded for flyers by `web/lib/logo.ts`). When the official
+   SVG files arrive, replace those PNGs and regenerate `logo.ts`. When she picks one, the server renders it
    with headless Chrome and Claude looks at the result, fixing contrast, overflow or
    crowding; a fix is kept only if it still passes the checks. If Chrome cannot run on the
    host, she gets the design unchecked, with a note.

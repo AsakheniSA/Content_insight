@@ -400,8 +400,8 @@ Because the repo is **public**:
   - **Runs** — recent `runs` rows, highlighting failures and budget warnings.
 - `GET /api/feed?date=YYYY-MM-DD` — JSON for Irene and Gigi's pipeline, protected by
   `FEED_API_TOKEN` header.
-- Short cache (e.g. 5 min) to stay within Sheets quotas. Brand: Tula purple `#270B51`,
-  violet `#763CB0`, amber `#E4A45A`, cream; font Poppins.
+- Short cache (e.g. 5 min) to stay within Sheets quotas. Brand: superseded by the Tula Brand
+  Guide v2.2 (ivory, chocolate, espresso, olive, sand, persimmon; Cormorant Garamond and Poppins).
 - Keep it host-agnostic (no Vercel-only features that block moving hosts).
 
 ---
