@@ -32,9 +32,9 @@ test("the brief asks Claude to start designing without waiting", () => {
 
 test("the brief asks for creative concepts in more than one format, not fixed A to E", () => {
   const brief = claudeBrief(insight);
-  assert.match(brief, /three to five concepts/);
-  assert.match(brief, /at least two different formats/);
-  assert.match(brief, /callout, carousel/);
+  assert.match(brief, /concepts from safe to bold/);
+  assert.match(brief, /at least two formats, with at least one wildcard/);
+  assert.match(brief, /The brand is fixed, the idea is free/);
   assert.ok(!/A to E/.test(brief));
 });
 

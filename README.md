@@ -450,8 +450,10 @@ opens a new chat on claude.ai (`https://claude.ai/new?q=…`) with a brief alrea
 the question, category, tags, angle, up to three source links and the insight id, then the
 post steps. Those steps come from the Tula design system in Claude
 (`DESIGN_SYSTEM_URL` in `web/lib/claudeLink.ts`): its `voice.md` and `posts.md`. Claude
-works out a think-first brief and pitches three to five concepts in at least two formats
-(feeling post, callout, carousel, this or that, checklist, conversation, or one it invents),
+works out a think-first brief and pitches concepts from safe to bold (usually four to eight)
+in at least two formats with at least one wildcard: callouts, carousels, comparisons, her
+week as a calendar, cut-outs, drawn ideas, or a form it invents. The brand is fixed, the
+idea is free,
 then goes straight on to design them all on one Design canvas, without stopping to ask.
 Attach a photo to the first message and Claude uses it where it fits, treated in the Tula
 way (the design system's `posts.md`, Step 3); for a picture it doesn't have, it leaves a
