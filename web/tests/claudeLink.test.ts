@@ -30,6 +30,12 @@ test("the brief asks Claude to start designing without waiting", () => {
   assert.ok(!/check in with me|when I say go/i.test(brief));
 });
 
+test("the brief asks for the attached photo and a different layout per version", () => {
+  const brief = claudeBrief(insight);
+  assert.match(brief, /If I attach a photo, use it in every version/);
+  assert.match(brief, /give each version a different layout/);
+});
+
 test("the brief keeps only real links, at most three", () => {
   const brief = claudeBrief(insight);
   assert.equal((brief.match(/^- https:/gm) ?? []).length, MAX_EVIDENCE);
