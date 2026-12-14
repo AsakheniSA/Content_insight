@@ -69,3 +69,11 @@ test("the link opens a new chat with the brief filled in", () => {
   assert.equal(url.searchParams.get("q"), brief);
   assert.ok(claudeUrl(brief).length < 4000, "short enough for a link");
 });
+
+test("the brief keeps the photo in charge and rules out drawings", () => {
+  const brief = claudeBrief(insight);
+  assert.match(brief, /The photo leads every post and every carousel slide/);
+  assert.match(brief, /Never draw scenes, objects or animals/);
+  assert.match(brief, /critique the set like an art director/);
+  assert.ok(!/drawn ideas/.test(brief));
+});

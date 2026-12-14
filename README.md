@@ -452,7 +452,8 @@ post steps. Those steps come from the Tula design system in Claude
 (`DESIGN_SYSTEM_URL` in `web/lib/claudeLink.ts`): its `voice.md` and `posts.md`. Claude
 works out a think-first brief and pitches concepts from safe to bold (usually four to eight)
 in at least two formats with at least one wildcard: callouts, carousels, comparisons, her
-week as a calendar, cut-outs, drawn ideas, or a form it invents. The brand is fixed, the
+week, crops, cut-outs, or a form it invents. The photo leads every post and slide, with
+no drawn scenes or cartoons, and Claude critiques the set like an art director before showing it. The brand is fixed, the
 idea is free,
 then goes straight on to design them all on one Design canvas, without stopping to ask.
 Attach a photo to the first message and Claude uses it where it fits, treated in the Tula
