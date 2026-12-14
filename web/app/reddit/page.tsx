@@ -1,6 +1,5 @@
 import { Category, Chip, Freshness, MakeFlyer, Problem } from "@/components/bits.tsx";
 import { OpenInClaude } from "@/components/OpenInClaude.tsx";
-import { claudeChatBase } from "@/lib/claudeLink.ts";
 import { loadInsights } from "@/lib/data.ts";
 import { redditEvidence } from "@/lib/model.ts";
 
@@ -71,7 +70,7 @@ export default async function RedditPage() {
                   <td className="question-cell">
                     <div>{i.canonical_question}</div>
                     <div className="meta">{i.tags.map((t) => <Chip key={t}>{t}</Chip>)}</div>
-                    <div className="row-actions"><OpenInClaude insight={{ ...i, question: i.canonical_question }} base={claudeChatBase()} /><MakeFlyer insightId={i.insight_id} /></div>
+                    <div className="row-actions"><OpenInClaude insight={{ ...i, question: i.canonical_question }} /><MakeFlyer insightId={i.insight_id} /></div>
                   </td>
                   <td><Category id={i.category} /></td>
                   <td className="num">{i.total_score === null ? "—" : i.total_score.toFixed(2)}</td>

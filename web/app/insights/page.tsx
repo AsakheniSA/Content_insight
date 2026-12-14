@@ -1,6 +1,5 @@
 import { Category, Chip, Evidence, Freshness, MakeFlyer, Problem, Status } from "@/components/bits.tsx";
 import { OpenInClaude } from "@/components/OpenInClaude.tsx";
-import { claudeChatBase } from "@/lib/claudeLink.ts";
 import { loadInsights } from "@/lib/data.ts";
 import { formatSast } from "@/lib/dates.ts";
 import { type Insight, label, redditEvidence } from "@/lib/model.ts";
@@ -115,7 +114,7 @@ export default async function InsightsPage({
                     {i.status !== "active" && <Status value={i.status} />}
                   </div>
                   <Evidence urls={i.evidence_urls} limit={2} />
-                  <div className="row-actions"><OpenInClaude insight={{ ...i, question: i.canonical_question }} base={claudeChatBase()} /><MakeFlyer insightId={i.insight_id} /></div>
+                  <div className="row-actions"><OpenInClaude insight={{ ...i, question: i.canonical_question }} /><MakeFlyer insightId={i.insight_id} /></div>
                 </td>
                 <td><Category id={i.category} /></td>
                 <td className="num">{i.total_score === null ? "—" : i.total_score.toFixed(2)}</td>

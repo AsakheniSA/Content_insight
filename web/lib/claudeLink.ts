@@ -41,7 +41,7 @@ export function claudeBrief(i: BriefInput): string {
   lines.push(
     "",
     "How to work (start designing straight away, don't stop to ask me first):",
-    `1. Use the Tula design system: ${DESIGN_SYSTEM_URL}. Read its README.md, voice.md and posts.md first and follow them, along with this project's own instructions and files if the chat is in a project.`,
+    `1. Use the Tula design system: ${DESIGN_SYSTEM_URL}. Read its README.md, voice.md and posts.md first and follow them.`,
     "2. Work out the think-first brief, then pitch concepts from safe to bold (usually four to eight) in at least two formats, with at least one wildcard. Be inventive: callouts, carousels, comparisons, her week as a calendar, cut-outs, drawn ideas, or a form you invent. The brand is fixed, the idea is free (posts.md). Show both in a few lines.",
     "3. Then design every concept on one Design canvas with the Tula design system, 1080×1350, each with its own layout. Facts on the image only from a verified source.",
     "4. If I attach a photo, use it wherever it fits, read it first and treat it the Tula way (posts.md, Step 3). For a picture you don't have, leave a labelled slot and write a prompt for our image tool.",
@@ -51,18 +51,6 @@ export function claudeBrief(i: BriefInput): string {
 }
 
 /** The claude.ai link that opens a new chat with the brief filled in. */
-export function claudeUrl(brief: string, base: string = CLAUDE_NEW_CHAT): string {
-  return `${base}?q=${encodeURIComponent(brief)}`;
-}
-
-const PROJECT_URL = /^https:\/\/claude\.ai\/project\/[A-Za-z0-9-]{8,64}\/?$/;
-
-/**
- * Where the button opens: the team's Claude project when CLAUDE_PROJECT_URL holds its link
- * (so the chat also follows the project's own instructions and files), else a plain new chat.
- * Kept in a setting, not in the code, because this repository is public.
- */
-export function claudeChatBase(value: string | undefined = process.env.CLAUDE_PROJECT_URL): string {
-  const url = (value ?? "").trim();
-  return PROJECT_URL.test(url) ? url.replace(/\/$/, "") : CLAUDE_NEW_CHAT;
+export function claudeUrl(brief: string): string {
+  return `${CLAUDE_NEW_CHAT}?q=${encodeURIComponent(brief)}`;
 }
