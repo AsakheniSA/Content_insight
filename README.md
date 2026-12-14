@@ -450,10 +450,12 @@ opens a new chat on claude.ai (`https://claude.ai/new?q=…`) with a brief alrea
 the question, category, tags, angle, up to three source links and the insight id, then the
 post steps. Those steps come from the Tula design system in Claude
 (`DESIGN_SYSTEM_URL` in `web/lib/claudeLink.ts`): its `voice.md` and `posts.md`. Claude
-works out a think-first brief and word options A to E, then goes straight on to design
-every option as its own version on one Design canvas, without stopping to ask. Attach a
-photo to the first message and Claude uses it in every version, treated in the Tula way, with
-a different layout for each (the design system's `posts.md`, Step 3). The caption
+works out a think-first brief and pitches three to five concepts in at least two formats
+(feeling post, callout, carousel, this or that, checklist, conversation, or one it invents),
+then goes straight on to design them all on one Design canvas, without stopping to ask.
+Attach a photo to the first message and Claude uses it where it fits, treated in the Tula
+way (the design system's `posts.md`, Step 3); for a picture it doesn't have, it leaves a
+labelled slot and writes a prompt for the team's image tool. The caption
 comes last, when asked. The click also copies the brief, so it
 can be pasted if the chat opens empty (for example, when the person is not signed in yet).
 

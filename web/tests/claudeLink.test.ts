@@ -26,14 +26,22 @@ test("the brief carries the insight and the design system", () => {
 test("the brief asks Claude to start designing without waiting", () => {
   const brief = claudeBrief(insight);
   assert.match(brief, /start designing straight away/);
-  assert.match(brief, /design every option as its own version on one Design canvas/);
+  assert.match(brief, /design every concept on one Design canvas/);
   assert.ok(!/check in with me|when I say go/i.test(brief));
 });
 
-test("the brief asks for the attached photo and a different layout per version", () => {
+test("the brief asks for creative concepts in more than one format, not fixed A to E", () => {
   const brief = claudeBrief(insight);
-  assert.match(brief, /If I attach a photo, use it in every version/);
-  assert.match(brief, /give each version a different layout/);
+  assert.match(brief, /three to five concepts/);
+  assert.match(brief, /at least two different formats/);
+  assert.match(brief, /callout, carousel/);
+  assert.ok(!/A to E/.test(brief));
+});
+
+test("the brief asks for the attached photo and an image prompt for missing pictures", () => {
+  const brief = claudeBrief(insight);
+  assert.match(brief, /If I attach a photo, use it/);
+  assert.match(brief, /write a prompt for our image tool/);
 });
 
 test("the brief keeps only real links, at most three", () => {

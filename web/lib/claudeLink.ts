@@ -42,9 +42,9 @@ export function claudeBrief(i: BriefInput): string {
     "",
     "How to work (start designing straight away, don't stop to ask me first):",
     `1. Use the Tula design system: ${DESIGN_SYSTEM_URL}. Read its README.md, voice.md and posts.md first and follow them, along with this project's own instructions and files if the chat is in a project.`,
-    "2. Work out the think-first brief (who it's for, the worry, the detail, register, the photo) and word options A to E: one word up to two sentences, plus one conversation, twelve words at most, key words in bold. Show both in a few lines.",
-    "3. Then design every option as its own version on one Design canvas with the Tula design system, 1080×1350.",
-    "4. If I attach a photo, use it in every version: read it first, treat it the Tula way, and give each version a different layout (posts.md, Step 3). No photo: a labelled photo slot.",
+    "2. Work out the think-first brief, then pitch three to five concepts that suit this insight, in at least two different formats (feeling post, callout, carousel, this or that, checklist, conversation, or one you invent). Be creative: the format follows what she needs from the post. Show both in a few lines.",
+    "3. Then design every concept on one Design canvas with the Tula design system, 1080×1350, each with its own layout. Facts on the image only from a verified source.",
+    "4. If I attach a photo, use it wherever it fits, read it first and treat it the Tula way (posts.md, Step 3). For a picture you don't have, leave a labelled slot and write a prompt for our image tool.",
     "5. Captions come last, only when I ask.",
   );
   return lines.join("\n");
