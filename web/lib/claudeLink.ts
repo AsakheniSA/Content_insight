@@ -1,0 +1,56 @@
+/**
+ * "Open in Claude": turns an insight into a brief and a claude.ai link that starts a new
+ * chat with that brief. The post itself is then made in Claude with the Tula design system
+ * (voice, post steps, colours, type, logo), so the whole team works from the same rules.
+ */
+
+import { label } from "./model.ts";
+
+/** The Tula design system in Claude. Teammates can open it only once it is shared with them. */
+export const DESIGN_SYSTEM_URL = "https://claude.ai/artifact/QD3EDedpFvaRcDkNM3BiKd";
+
+/** A new Claude chat; `q` fills in the first message. */
+export const CLAUDE_NEW_CHAT = "https://claude.ai/new";
+
+export const MAX_EVIDENCE = 3;
+const MAX_FIELD = 400;
+
+export interface BriefInput {
+  insight_id: string;
+  question: string;
+  category: string;
+  tags: string[];
+  suggested_angle: string;
+  evidence_urls: string[];
+}
+
+function clip(text: string, max = MAX_FIELD): string {
+  const t = text.replace(/\s+/g, " ").trim();
+  return t.length <= max ? t : `${t.slice(0, max - 1).trimEnd()}…`;
+}
+
+/** The first message of the Claude chat: the insight, then how to work through the post steps. */
+export function claudeBrief(i: BriefInput): string {
+  const lines = ["Make a Tula social post from this insight.", "", `Pet parents are asking: ${clip(i.question)}`];
+  lines.push(`Category: ${label(i.category)}`);
+  if (i.tags.length) lines.push(`Tags: ${i.tags.join(", ")}`);
+  if (i.suggested_angle.trim()) lines.push(`Angle: ${clip(i.suggested_angle)}`);
+  const urls = i.evidence_urls.filter((u) => /^https?:\/\//.test(u)).slice(0, MAX_EVIDENCE);
+  if (urls.length) lines.push("Where it came up:", ...urls.map((u) => `- ${u}`));
+  lines.push(`Insight id: ${i.insight_id}`);
+  lines.push(
+    "",
+    "How to work:",
+    `1. Use the Tula design system: ${DESIGN_SYSTEM_URL}. Read its README.md, voice.md and posts.md first and follow them.`,
+    "2. Step 1: the think-first brief (who it's for, the worry, the detail, register, the photo). Then check in with me.",
+    "3. Step 2: word options A to E, from one word up to two sentences, plus one conversation. Twelve words at most, key words in bold.",
+    "4. Step 3: when I say go, design every option as its own version on one Design canvas with the Tula design system, 1080×1350, with a photo slot where a photo goes.",
+    "Captions come last, only when I ask.",
+  );
+  return lines.join("\n");
+}
+
+/** The claude.ai link that opens a new chat with the brief filled in. */
+export function claudeUrl(brief: string): string {
+  return `${CLAUDE_NEW_CHAT}?q=${encodeURIComponent(brief)}`;
+}

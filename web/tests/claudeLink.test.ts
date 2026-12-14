@@ -1,0 +1,50 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { brandProblems } from "../lib/brand.ts";
+import { CLAUDE_NEW_CHAT, DESIGN_SYSTEM_URL, MAX_EVIDENCE, claudeBrief, claudeUrl } from "../lib/claudeLink.ts";
+
+const insight = {
+  insight_id: "59e7bcf0aae0810c",
+  question: "What should I do with my pets when I go on holiday?",
+  category: "sitters_boarding",
+  tags: ["holiday", "cats"],
+  suggested_angle: "Weigh sitters against boarding, especially for a cat left alone.",
+  evidence_urls: ["https://reddit.com/r/a/1", "not a url", "https://reddit.com/r/a/2", "https://reddit.com/r/a/3", "https://reddit.com/r/a/4"],
+};
+
+test("the brief carries the insight and the design system", () => {
+  const brief = claudeBrief(insight);
+  assert.match(brief, /Pet parents are asking: What should I do with my pets when I go on holiday\?/);
+  assert.match(brief, /Category: Sitters boarding/);
+  assert.match(brief, /Tags: holiday, cats/);
+  assert.match(brief, /Angle: Weigh sitters/);
+  assert.match(brief, /Insight id: 59e7bcf0aae0810c/);
+  assert.ok(brief.includes(DESIGN_SYSTEM_URL));
+  assert.match(brief, /Captions come last/);
+});
+
+test("the brief keeps only real links, at most three", () => {
+  const brief = claudeBrief(insight);
+  assert.equal((brief.match(/^- https:/gm) ?? []).length, MAX_EVIDENCE);
+  assert.ok(!brief.includes("not a url"));
+});
+
+test("empty fields are left out and long ones are clipped", () => {
+  const brief = claudeBrief({ ...insight, tags: [], suggested_angle: " ", evidence_urls: [], question: "x".repeat(900) });
+  assert.ok(!brief.includes("Tags:"));
+  assert.ok(!brief.includes("Angle:"));
+  assert.ok(!brief.includes("Where it came up"));
+  assert.ok(brief.split("\n")[2].length < 450);
+});
+
+test("the brief's own wording follows the brand rules", () => {
+  assert.deepEqual(brandProblems("brief", claudeBrief({ ...insight, question: "Q", suggested_angle: "" })), []);
+});
+
+test("the link opens a new chat with the brief filled in", () => {
+  const brief = claudeBrief(insight);
+  const url = new URL(claudeUrl(brief));
+  assert.equal(`${url.origin}${url.pathname}`, CLAUDE_NEW_CHAT);
+  assert.equal(url.searchParams.get("q"), brief);
+  assert.ok(claudeUrl(brief).length < 4000, "short enough for a link");
+});

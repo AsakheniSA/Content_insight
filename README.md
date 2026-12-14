@@ -443,6 +443,21 @@ endpoint is open like the pages. `date` defaults to today (SAST). The reply is J
 `total_score`, `served_at`, `status`, `rejection_reason`, `post_ref`). `reviewed_by` is
 left out. With a token set, a wrong or missing one gets 401.
 
+### Open in Claude
+
+Every insight on the Today, Insights and Reddit pages has an **Open in Claude** button. It
+opens a new chat on claude.ai (`https://claude.ai/new?q=…`) with a brief already filled in:
+the question, category, tags, angle, up to three source links and the insight id, then the
+post steps. Those steps come from the Tula design system in Claude
+(`DESIGN_SYSTEM_URL` in `web/lib/claudeLink.ts`): its `voice.md` and `posts.md`. Claude
+writes a think-first brief, then word options A to E, then designs every option as its own
+version on one Design canvas, and the caption last. The click also copies the brief, so it
+can be pasted if the chat opens empty (for example, when the person is not signed in yet).
+
+Each teammate needs a Claude account in the organisation, and the design system has to be
+shared with them, or Claude can't open it. The link calls no API and costs nothing on this
+app's Anthropic key. The work runs on the teammate's own Claude plan.
+
 ### The Flyer Studio (`/studio`)
 
 Turns an insight into a flyer, in three steps.

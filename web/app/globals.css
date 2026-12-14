@@ -135,7 +135,14 @@ details summary { cursor: pointer; font-size: 13px; color: var(--olive); }
 }
 
 /* --- Flyer Studio --- */
-.row-actions { margin-top: 8px; }
+.row-actions { margin-top: 8px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.open-claude {
+  display: inline-block; font-size: 13px; font-weight: 500; text-decoration: none;
+  color: var(--ivory); background: var(--chocolate); border: 1px solid var(--chocolate);
+  padding: 4px 12px; border-radius: 999px;
+}
+.copied-note { order: 9; }
+.open-claude:hover { background: var(--espresso); border-color: var(--espresso); color: var(--ivory); }
 .make-flyer {
   display: inline-block; font-size: 13px; font-weight: 500; text-decoration: none;
   color: var(--chocolate); background: var(--card); border: 1px solid var(--persimmon);
