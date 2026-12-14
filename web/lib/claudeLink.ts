@@ -40,12 +40,11 @@ export function claudeBrief(i: BriefInput): string {
   lines.push(`Insight id: ${i.insight_id}`);
   lines.push(
     "",
-    "How to work:",
+    "How to work (start designing straight away, don't stop to ask me first):",
     `1. Use the Tula design system: ${DESIGN_SYSTEM_URL}. Read its README.md, voice.md and posts.md first and follow them.`,
-    "2. Step 1: the think-first brief (who it's for, the worry, the detail, register, the photo). Then check in with me.",
-    "3. Step 2: word options A to E, from one word up to two sentences, plus one conversation. Twelve words at most, key words in bold.",
-    "4. Step 3: when I say go, design every option as its own version on one Design canvas with the Tula design system, 1080×1350, with a photo slot where a photo goes.",
-    "Captions come last, only when I ask.",
+    "2. Work out the think-first brief (who it's for, the worry, the detail, register, the photo) and word options A to E: one word up to two sentences, plus one conversation, twelve words at most, key words in bold. Show both in a few lines.",
+    "3. Then design every option as its own version on one Design canvas with the Tula design system, 1080×1350, with a photo slot where a photo goes.",
+    "4. Captions come last, only when I ask.",
   );
   return lines.join("\n");
 }

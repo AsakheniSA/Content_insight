@@ -23,6 +23,13 @@ test("the brief carries the insight and the design system", () => {
   assert.match(brief, /Captions come last/);
 });
 
+test("the brief asks Claude to start designing without waiting", () => {
+  const brief = claudeBrief(insight);
+  assert.match(brief, /start designing straight away/);
+  assert.match(brief, /design every option as its own version on one Design canvas/);
+  assert.ok(!/check in with me|when I say go/i.test(brief));
+});
+
 test("the brief keeps only real links, at most three", () => {
   const brief = claudeBrief(insight);
   assert.equal((brief.match(/^- https:/gm) ?? []).length, MAX_EVIDENCE);
