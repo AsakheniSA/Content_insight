@@ -457,6 +457,12 @@ a different layout for each (the design system's `posts.md`, Step 3). The captio
 comes last, when asked. The click also copies the brief, so it
 can be pasted if the chat opens empty (for example, when the person is not signed in yet).
 
+To open the chat inside the team's Claude project instead (so it also follows the project's
+own instructions and files), set `CLAUDE_PROJECT_URL` in Vercel to the project's link,
+`https://claude.ai/project/…`, and redeploy. It is a setting, not code, because this
+repository is public. Anything that isn't a claude.ai project link is ignored and the
+button opens a plain new chat.
+
 Each teammate needs a Claude account in the organisation, and the design system has to be
 shared with them, or Claude can't open it. The link calls no API and costs nothing on this
 app's Anthropic key. The work runs on the teammate's own Claude plan.

@@ -7,7 +7,7 @@ import { type BriefInput, claudeBrief, claudeUrl } from "@/lib/claudeLink.ts";
  * Opens a new Claude chat with the insight's brief filled in. The brief is also copied,
  * so it can be pasted if Claude opens without it (for example, when not signed in yet).
  */
-export function OpenInClaude({ insight }: { insight: BriefInput }) {
+export function OpenInClaude({ insight, base }: { insight: BriefInput; base?: string }) {
   const [copied, setCopied] = useState(false);
   if (!insight.insight_id) return null;
   const brief = claudeBrief(insight);
@@ -25,7 +25,7 @@ export function OpenInClaude({ insight }: { insight: BriefInput }) {
   return (
     <>
       <a
-        href={claudeUrl(brief)}
+        href={claudeUrl(brief, base)}
         target="_blank"
         rel="noopener noreferrer"
         className="open-claude"

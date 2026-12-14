@@ -41,7 +41,7 @@ export function claudeBrief(i: BriefInput): string {
   lines.push(
     "",
     "How to work (start designing straight away, don't stop to ask me first):",
-    `1. Use the Tula design system: ${DESIGN_SYSTEM_URL}. Read its README.md, voice.md and posts.md first and follow them.`,
+    `1. Use the Tula design system: ${DESIGN_SYSTEM_URL}. Read its README.md, voice.md and posts.md first and follow them, along with this project's own instructions and files if the chat is in a project.`,
     "2. Work out the think-first brief (who it's for, the worry, the detail, register, the photo) and word options A to E: one word up to two sentences, plus one conversation, twelve words at most, key words in bold. Show both in a few lines.",
     "3. Then design every option as its own version on one Design canvas with the Tula design system, 1080×1350.",
     "4. If I attach a photo, use it in every version: read it first, treat it the Tula way, and give each version a different layout (posts.md, Step 3). No photo: a labelled photo slot.",
@@ -51,6 +51,18 @@ export function claudeBrief(i: BriefInput): string {
 }
 
 /** The claude.ai link that opens a new chat with the brief filled in. */
-export function claudeUrl(brief: string): string {
-  return `${CLAUDE_NEW_CHAT}?q=${encodeURIComponent(brief)}`;
+export function claudeUrl(brief: string, base: string = CLAUDE_NEW_CHAT): string {
+  return `${base}?q=${encodeURIComponent(brief)}`;
+}
+
+const PROJECT_URL = /^https:\/\/claude\.ai\/project\/[A-Za-z0-9-]{8,64}\/?$/;
+
+/**
+ * Where the button opens: the team's Claude project when CLAUDE_PROJECT_URL holds its link
+ * (so the chat also follows the project's own instructions and files), else a plain new chat.
+ * Kept in a setting, not in the code, because this repository is public.
+ */
+export function claudeChatBase(value: string | undefined = process.env.CLAUDE_PROJECT_URL): string {
+  const url = (value ?? "").trim();
+  return PROJECT_URL.test(url) ? url.replace(/\/$/, "") : CLAUDE_NEW_CHAT;
 }

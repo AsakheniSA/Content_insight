@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { brandProblems } from "../lib/brand.ts";
-import { CLAUDE_NEW_CHAT, DESIGN_SYSTEM_URL, MAX_EVIDENCE, claudeBrief, claudeUrl } from "../lib/claudeLink.ts";
+import { CLAUDE_NEW_CHAT, DESIGN_SYSTEM_URL, MAX_EVIDENCE, claudeBrief, claudeChatBase, claudeUrl } from "../lib/claudeLink.ts";
 
 const insight = {
   insight_id: "59e7bcf0aae0810c",
@@ -60,4 +60,16 @@ test("the link opens a new chat with the brief filled in", () => {
   assert.equal(`${url.origin}${url.pathname}`, CLAUDE_NEW_CHAT);
   assert.equal(url.searchParams.get("q"), brief);
   assert.ok(claudeUrl(brief).length < 4000, "short enough for a link");
+});
+
+test("the button opens the team's Claude project when its link is set", () => {
+  assert.equal(claudeChatBase("https://claude.ai/project/0199a1b2-c3d4-7e8f-9a0b-1c2d3e4f5a6b"), "https://claude.ai/project/0199a1b2-c3d4-7e8f-9a0b-1c2d3e4f5a6b");
+  assert.equal(claudeChatBase(" https://claude.ai/project/0199a1b2-c3d4/ "), "https://claude.ai/project/0199a1b2-c3d4");
+  assert.equal(claudeUrl("hi", claudeChatBase("https://claude.ai/project/0199a1b2-c3d4")), "https://claude.ai/project/0199a1b2-c3d4?q=hi");
+});
+
+test("anything that is not a claude.ai project link falls back to a new chat", () => {
+  for (const v of [undefined, "", "https://evil.example/project/0199a1b2", "http://claude.ai/project/0199a1b2", "https://claude.ai/chat/0199a1b2-c3d4", "https://claude.ai/project/x?y=1"]) {
+    assert.equal(claudeChatBase(v), CLAUDE_NEW_CHAT, String(v));
+  }
 });

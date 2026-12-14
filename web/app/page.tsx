@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Category, Chip, Evidence, Freshness, LastRun, MakeFlyer, Problem, Status } from "@/components/bits.tsx";
 import { OpenInClaude } from "@/components/OpenInClaude.tsx";
+import { claudeChatBase } from "@/lib/claudeLink.ts";
 import { loadFeed, loadRuns } from "@/lib/data.ts";
 import { isIsoDate, todaySast } from "@/lib/dates.ts";
 import { redditEvidence } from "@/lib/model.ts";
@@ -74,7 +75,7 @@ export default async function TodayPage({
               )}
               {e.post_ref && <p className="muted small">Post: {e.post_ref}</p>}
               <Evidence urls={e.evidence_urls} />
-              <div className="row-actions"><OpenInClaude insight={e} /><MakeFlyer insightId={e.insight_id} /></div>
+              <div className="row-actions"><OpenInClaude insight={e} base={claudeChatBase()} /><MakeFlyer insightId={e.insight_id} /></div>
             </div>
           </li>
         ))}
